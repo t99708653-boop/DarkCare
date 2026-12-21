@@ -14,27 +14,13 @@ jobs:
         run: |
           J=$(find /home/runner/work -name "minecraft-merged-*.jar" -path "*loom-cache*" | head -1)
           P() { echo "=== $1"; javap -p -cp "$J" "$1" 2>&1 | head -${2:-60}; }
-          unzip -l "$J" | awk '{print $4}' | grep -E "entity/(player/)?(Avatar|Player)Renderer|ItemEntityRenderer|layers/(Cape|Elytra)Layer|state/(Avatar|ItemClusterRender|ItemEntityRender)|rendertype/RenderTypes|RenderType\.class|ModelPart|SubmitNodeCollector" | head -40
-          P net.minecraft.client.renderer.entity.ItemEntityRenderer 40
-          echo "=== ItemEntityRenderer bytecode (invokes)"; javap -p -c -cp "$J" net.minecraft.client.renderer.entity.ItemEntityRenderer | grep -E "^  [a-z].*\(|invoke|getfield|ldc|fmul|fadd" | head -150
-          P net.minecraft.client.renderer.entity.state.ItemClusterRenderState 30
-          P net.minecraft.client.renderer.entity.state.ItemEntityRenderState 30
-          P net.minecraft.client.renderer.entity.player.AvatarRenderer 40
-          P net.minecraft.client.renderer.entity.LivingEntityRenderer 60
-          P net.minecraft.client.renderer.entity.layers.RenderLayer 20
-          P net.minecraft.client.renderer.entity.layers.CapeLayer 20
-          P net.minecraft.client.renderer.entity.state.AvatarRenderState 50
-          P net.minecraft.client.renderer.entity.state.LivingEntityRenderState 40
-          P net.minecraft.client.renderer.entity.state.EntityRenderState 30
-          P net.minecraft.client.model.player.PlayerModel 40
-          P net.minecraft.client.model.HumanoidModel 30
-          P net.minecraft.client.model.geom.ModelPart 60
-          P net.minecraft.client.renderer.SubmitNodeCollector 40
-          P net.minecraft.client.renderer.rendertype.RenderTypes 80
-          P net.minecraft.client.renderer.RenderType 40
-          P net.minecraft.client.model.geom.builders.CubeListBuilder 30
-          P net.minecraft.client.model.geom.builders.LayerDefinition 20
-          P net.minecraft.client.model.geom.builders.MeshDefinition 20
-          P com.mojang.blaze3d.platform.Window 60
-          P net.minecraft.client.multiplayer.MultiPlayerGameMode 80
-          P net.minecraft.client.Minecraft 5
+          P net.minecraft.client.renderer.OrderedSubmitNodeCollector 40
+          P net.minecraft.client.model.geom.builders.PartDefinition 20
+          P net.minecraft.client.model.geom.PartPose 20
+          P net.minecraft.client.renderer.entity.state.HumanoidRenderState 20
+          P net.minecraft.client.renderer.entity.state.EntityRenderState 20
+          P net.minecraft.client.renderer.entity.RenderLayerParent 10
+          P net.minecraft.client.renderer.entity.state.LivingEntityRenderState 30
+          P net.minecraft.client.input.MouseButtonInfo 10
+          P net.minecraft.client.MouseHandler 40
+          unzip -l "$J" | awk '{print $4}' | grep -E "textures/misc/white|misc/white" | head
