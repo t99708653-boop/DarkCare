@@ -1,0 +1,186 @@
+package dev.darkcare.hud;
+
+import dev.darkcare.Compat;
+import dev.darkcare.DarkCare;
+import dev.darkcare.module.Modules;
+import dev.darkcare.module.impl.ChatAnim;
+import dev.darkcare.module.impl.GuiTheme;
+import dev.darkcare.module.impl.HotbarMod;
+import dev.darkcare.module.impl.ScoreboardMod;
+import dev.darkcare.module.impl.TabMod;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+
+/** Своё оформление стандартных элементов HUD: хотбар, скорборд, список игроков, чат. */
+public final class HudWrappers {
+    private static float selX = -1;
+
+    private HudWrappers() {
+    }
+
+    public static void register() {
+        Compat.wrapHud(VanillaHudElements.HOTBAR, HudWrappers::hotbar);
+        Compat.wrapHud(VanillaHudElements.SCOREBOARD, HudWrappers::scoreboard);
+        Compat.wrapHud(VanillaHudElements.PLAYER_LIST, HudWrappers::tab);
+        Compat.wrapHud(VanillaHudElements.CHAT, HudWrappers::chat);
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (!overlay) {
+                ChatAnim.lastMessage = System.currentTimeMillis();
+            }
+        });
+        ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, time) ->
+                ChatAnim.lastMessage = System.currentTimeMillis());
+    }
+
+    private static void safe(HudElement prev, GuiGraphics g, DeltaTracker dt) {
+        prev.render(g, dt);
+    }
+
+    // ------------------------------------------------------------------ хотбар
+
+    private static void hotbar(GuiGraphics g, DeltaTracker dt, HudElement prev) {
+        HotbarMod m = Modules.HOTBAR;
+        Minecraft mc = Minecraft.getInstance();
+        if (m == null || !m.isEnabled() || m.style.index() == 2 || mc.player == null || mc.options.hideGui) {
+            safe(prev, g, dt);
+            return;
+        }
+        try {
+            drawHotbar(g, mc, m);
+        } catch (Throwable t) {
+            DarkCare.LOGGER.error("Хотбар", t);
+            m.loadEnabled(false);
+            safe(prev, g, dt);
+        }
+    }
+
+    private static void drawHotbar(GuiGraphics g, Minecraft mc, HotbarMod m) {
+        Player p = mc.player;
+        int w = mc.getWindow().getGuiScaledWidth();
+        int h = mc.getWindow().getGuiScaledHeight();
+        int x0 = w / 2 - 91;
+        int y0 = h - 22;
+        int bg = m.style.index() == 0 ? 0xC00E0E12 : 0x70101018;
+        int accent = GuiTheme.accent();
+        g.fill(x0, y0, x0 + 182, y0 + 22, bg);
+        g.fill(x0, y0 + 21, x0 + 182, y0 + 22, accent);
+
+        int sel = p.getInventory().getSelectedSlot();
+        float target = x0 + sel * 20;
+        if (selX < 0 || !m.smooth.get()) {
+            selX = target;
+        }
+        selX += (target - selX) * 0.4f;
+        if (Math.abs(target - selX) < 0.5f) {
+            selX = target;
+        }
+        int sx = Math.round(selX);
+        g.fill(sx, y0, sx + 22, y0 + 22, (accent & 0xFFFFFF) | 0x55000000);
+        g.fill(sx, y0, sx + 22, y0 + 1, accent);
+
+        for (int i = 0; i < 9; i++) {
+            ItemStack st = p.getInventory().getItem(i);
+            if (!st.isEmpty()) {
+                int ix = x0 + 3 + i * 20;
+                g.renderItem(st, ix, y0 + 3);
+                g.renderItemDecorations(mc.font, st, ix, y0 + 3);
+            }
+        }
+        if (m.offhand.get()) {
+            ItemStack off = p.getOffhandItem();
+            if (!off.isEmpty()) {
+                boolean left = p.getMainArm() == HumanoidArm.RIGHT;
+                int ox = left ? x0 - 28 : x0 + 182 + 6;
+                g.fill(ox - 3, y0, ox + 19 + 3, y0 + 22, bg);
+                g.fill(ox - 3, y0 + 21, ox + 22, y0 + 22, accent);
+                g.renderItem(off, ox, y0 + 3);
+                g.renderItemDecorations(mc.font, off, ox, y0 + 3);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ скорборд и таб
+
+    private static void scoreboard(GuiGraphics g, DeltaTracker dt, HudElement prev) {
+        ScoreboardMod m = Modules.SCOREBOARD;
+        if (m == null || !m.isEnabled()) {
+            safe(prev, g, dt);
+            return;
+        }
+        if (m.hide.get()) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        float s = (float) m.scale.get();
+        float w = mc.getWindow().getGuiScaledWidth();
+        float h = mc.getWindow().getGuiScaledHeight();
+        g.pose().pushMatrix();
+        g.pose().translate(w, h / 2f + (float) m.offsetY.get());
+        g.pose().scale(s, s);
+        g.pose().translate(-w, -h / 2f);
+        try {
+            safe(prev, g, dt);
+        } finally {
+            g.pose().popMatrix();
+        }
+    }
+
+    private static void tab(GuiGraphics g, DeltaTracker dt, HudElement prev) {
+        TabMod m = Modules.TAB;
+        if (m == null || !m.isEnabled()) {
+            safe(prev, g, dt);
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        float s = (float) m.scale.get();
+        float w = mc.getWindow().getGuiScaledWidth();
+        g.pose().pushMatrix();
+        g.pose().translate(w / 2f, (float) m.offsetY.get());
+        g.pose().scale(s, s);
+        g.pose().translate(-w / 2f, 0);
+        try {
+            safe(prev, g, dt);
+        } finally {
+            g.pose().popMatrix();
+        }
+    }
+
+    // ------------------------------------------------------------------ чат
+
+    private static void chat(GuiGraphics g, DeltaTracker dt, HudElement prev) {
+        ChatAnim m = Modules.CHAT_ANIM;
+        if (m == null || !m.isEnabled()) {
+            safe(prev, g, dt);
+            return;
+        }
+        long age = System.currentTimeMillis() - ChatAnim.lastMessage;
+        double dur = m.duration.get();
+        if (age >= dur) {
+            safe(prev, g, dt);
+            return;
+        }
+        double t = age / dur;
+        float e = (float) (1 - Math.pow(1 - t, 3));
+        float dx = 0;
+        float dy = 0;
+        switch (m.style.index()) {
+            case 1 -> dx = -70 * (1 - e);
+            case 2 -> dx = 70 * (1 - e);
+            default -> dy = 10 * (1 - e);
+        }
+        g.pose().pushMatrix();
+        g.pose().translate(dx, dy);
+        try {
+            safe(prev, g, dt);
+        } finally {
+            g.pose().popMatrix();
+        }
+    }
+}

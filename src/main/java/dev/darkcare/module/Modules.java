@@ -1,5 +1,6 @@
 package dev.darkcare.module;
 
+import dev.darkcare.module.impl.*;
 import dev.darkcare.module.impl.ArmorHud;
 import dev.darkcare.module.impl.CritEffects;
 import dev.darkcare.module.impl.FovChanger;
@@ -29,6 +30,16 @@ public final class Modules {
     public static ArmorHud ARMOR_HUD;
     public static PotionsHud POTIONS_HUD;
     public static GuiTheme THEME;
+    public static WorldMod WORLD;
+    public static NameTag NAME_TAG;
+    public static BetterNear BETTER_NEAR;
+    public static Waypoints WAYPOINTS;
+    public static AutoTools AUTO_TOOLS;
+    public static AutoSprint AUTO_SPRINT;
+    public static HotbarMod HOTBAR;
+    public static ScoreboardMod SCOREBOARD;
+    public static TabMod TAB;
+    public static ChatAnim CHAT_ANIM;
 
     private Modules() {
     }

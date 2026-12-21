@@ -8,7 +8,12 @@
     "MinecraftAccessor",
     "ParticleEngineMixin",
     "GameRendererMixin",
-    "WeatherEffectRendererMixin"
+    "WeatherEffectRendererMixin",
+    "LevelMixin",
+    "ClientLevelMixin",
+    "FogMixin",
+    "PlayerNameMixin",
+    "TabOverlayMixin"
   ],
   "injectors": {
     "defaultRequire": 0

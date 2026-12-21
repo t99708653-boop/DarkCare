@@ -15,6 +15,8 @@ import dev.darkcare.setting.ModeSetting;
 import dev.darkcare.setting.NumberSetting;
 import dev.darkcare.setting.Setting;
 import dev.darkcare.util.KeyNames;
+import dev.darkcare.waypoint.Waypoint;
+import dev.darkcare.waypoint.WaypointManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -54,7 +56,7 @@ public final class ClickGuiScreen extends Screen {
     private static final int GOOD = 0xFF7CE0A0;
     private static final int BAD = 0xFFE07C7C;
 
-    private enum Kind { MODULES, MACROS, ACCOUNTS }
+    private enum Kind { MODULES, MACROS, WAYPOINTS, ACCOUNTS }
 
     private record Tab(String title, Category category, Kind kind) {
     }
@@ -66,6 +68,7 @@ public final class ClickGuiScreen extends Screen {
             TABS.add(new Tab(c.title, c, Kind.MODULES));
         }
         TABS.add(new Tab("Макросы", null, Kind.MACROS));
+        TABS.add(new Tab("Метки", null, Kind.WAYPOINTS));
         TABS.add(new Tab("Аккаунты", null, Kind.ACCOUNTS));
     }
 
@@ -105,7 +108,8 @@ public final class ClickGuiScreen extends Screen {
     private TextRef focus;
     private Consumer<Integer> bindTarget;
 
-    private record TextRef(Supplier<String> get, Consumer<String> set, int max, boolean nick) {
+    /** mode: 0 - любой текст, 1 - ник, 2 - число. */
+    private record TextRef(Supplier<String> get, Consumer<String> set, int max, int mode) {
     }
 
     private abstract static class El {
@@ -303,6 +307,11 @@ public final class ClickGuiScreen extends Screen {
         g.pose().popMatrix();
     }
 
+    private int pitch() {
+        int avail = wh - 32 - 38;
+        return Math.max(15, Math.min(23, avail / TABS.size()));
+    }
+
     private void drawSidebar(GuiGraphics g, int mx, int my) {
         rrect(g, wx, wy, SIDEBAR, wh, 6, SIDE_BG);
         g.fill(wx + SIDEBAR - 6, wy, wx + SIDEBAR, wy + wh, al(SIDE_BG));
@@ -312,19 +321,20 @@ public final class ClickGuiScreen extends Screen {
         text(g, "DarkCare", wx + 27, wy + 11, TEXT);
 
         int y = wy + 32;
+        int pitch = pitch();
         for (int i = 0; i < TABS.size(); i++) {
             Tab tab = TABS.get(i);
             boolean sel = i == selectedTab && search.isEmpty();
-            boolean hover = mx >= wx + 6 && mx < wx + SIDEBAR - 6 && my >= y && my < y + 20;
+            boolean hover = mx >= wx + 6 && mx < wx + SIDEBAR - 6 && my >= y && my < y + pitch - 3;
             float a = anim("tab" + i, sel ? 1f : 0f);
             if (a > 0.02f) {
-                rrect(g, wx + 6, y, SIDEBAR - 12, 20, 10, mix(0xFF121217, GuiTheme.accent(), a));
+                rrect(g, wx + 6, y, SIDEBAR - 12, pitch - 3, 8, mix(0xFF121217, GuiTheme.accent(), a));
             } else if (hover) {
-                rrect(g, wx + 6, y, SIDEBAR - 12, 20, 10, CARD_HOVER);
+                rrect(g, wx + 6, y, SIDEBAR - 12, pitch - 3, 8, CARD_HOVER);
             }
-            rrect(g, wx + 14, y + 7, 6, 6, 2, sel ? 0xFFFFFFFF : DIM);
-            text(g, fit(tab.title(), SIDEBAR - 40), wx + 26, y + 6, sel ? 0xFFFFFFFF : 0xFFB8B8C4);
-            y += 23;
+            rrect(g, wx + 14, y + (pitch - 9) / 2, 6, 6, 2, sel ? 0xFFFFFFFF : DIM);
+            text(g, fit(tab.title(), SIDEBAR - 40), wx + 26, y + (pitch - 11) / 2, sel ? 0xFFFFFFFF : 0xFFB8B8C4);
+            y += pitch;
         }
 
         // профиль внизу
@@ -352,7 +362,7 @@ public final class ClickGuiScreen extends Screen {
         text(g, "x", wx + ww - 17, wy + 10, TEXT);
     }
 
-    private static final TextRef SEARCH = new TextRef(() -> search, v -> search = v, 20, false);
+    private static final TextRef SEARCH = new TextRef(() -> search, v -> search = v, 20, 0);
 
     // ------------------------------------------------------------------ элементы страницы
 
@@ -369,6 +379,7 @@ public final class ClickGuiScreen extends Screen {
             bottom = switch (tab.kind()) {
                 case MODULES -> buildModules(out, ModuleManager.byCategory(tab.category()), top);
                 case MACROS -> buildMacros(out, top);
+                case WAYPOINTS -> buildWaypoints(out, top);
                 case ACCOUNTS -> buildAccounts(out, top);
             };
         }
@@ -721,12 +732,169 @@ public final class ClickGuiScreen extends Screen {
         return macroRefs.computeIfAbsent(m, k -> new TextRef(() -> k.text, v -> {
             k.text = v;
             MacroManager.markDirty();
-        }, 100, false));
+        }, 100, 0));
+    }
+
+
+    // --- метки
+
+    private static String wpName = "";
+    private static String wpX = "";
+    private static String wpY = "";
+    private static String wpZ = "";
+    private static final TextRef WP_NAME = new TextRef(() -> wpName, v -> wpName = v, 24, 0);
+    private static final TextRef WP_X = new TextRef(() -> wpX, v -> wpX = v, 8, 2);
+    private static final TextRef WP_Y = new TextRef(() -> wpY, v -> wpY = v, 6, 2);
+    private static final TextRef WP_Z = new TextRef(() -> wpZ, v -> wpZ = v, 8, 2);
+
+    private static int parse(String v, int def) {
+        try {
+            return Integer.parseInt(v.trim());
+        } catch (Exception e) {
+            return def;
+        }
+    }
+
+    private int buildWaypoints(List<El> out, int top) {
+        int y = top;
+        El info = new El() {
+            @Override
+            void draw(GuiGraphics g, int mx, int my) {
+                List<FormattedCharSequence> lines = font.split(Component.literal(
+                        "Введите название и координаты: у прицела появится стрелка в сторону метки и расстояние до неё."), w);
+                for (int i = 0; i < lines.size(); i++) {
+                    g.drawString(font, lines.get(i), x, y + i * 10, al(DIM));
+                }
+            }
+        };
+        info.x = cx;
+        info.y = y;
+        info.w = cw;
+        info.h = 22;
+        out.add(info);
+        y += 26;
+
+        El name = new El() {
+            @Override
+            void draw(GuiGraphics g, int mx, int my) {
+                field(g, x, y, w, h, wpName, "Название метки", focus != null && focus.get() == WP_NAME.get());
+            }
+
+            @Override
+            boolean click(double mx, double my, int btn) {
+                focus = WP_NAME;
+                return true;
+            }
+        };
+        name.x = cx;
+        name.y = y;
+        name.w = cw;
+        name.h = 20;
+        out.add(name);
+        y += 25;
+
+        int third = (cw - 10) / 3;
+        TextRef[] refs = {WP_X, WP_Y, WP_Z};
+        String[] hints = {"X", "Y", "Z"};
+        for (int i = 0; i < 3; i++) {
+            final int idx = i;
+            El f = new El() {
+                @Override
+                void draw(GuiGraphics g, int mx, int my) {
+                    field(g, x, y, w, h, refs[idx].get().get(), hints[idx], focus != null && focus.get() == refs[idx].get());
+                }
+
+                @Override
+                boolean click(double mx, double my, int btn) {
+                    focus = refs[idx];
+                    return true;
+                }
+            };
+            f.x = cx + i * (third + 5);
+            f.y = y;
+            f.w = third;
+            f.h = 20;
+            out.add(f);
+        }
+        y += 25;
+
+        El buttons = new El() {
+            @Override
+            void draw(GuiGraphics g, int mx, int my) {
+                int half = (w - 5) / 2;
+                button(g, x, y, half, h, "Моя позиция", inside(mx, my) && mx < x + half, false);
+                button(g, x + half + 5, y, w - half - 5, h, "+  Добавить метку", inside(mx, my) && mx >= x + half + 5, true);
+            }
+
+            @Override
+            boolean click(double mx, double my, int btn) {
+                Minecraft mc = Minecraft.getInstance();
+                int half = (w - 5) / 2;
+                if (mx < x + half) {
+                    if (mc.player != null) {
+                        wpX = String.valueOf((int) Math.floor(mc.player.getX()));
+                        wpY = String.valueOf((int) Math.floor(mc.player.getY()));
+                        wpZ = String.valueOf((int) Math.floor(mc.player.getZ()));
+                    }
+                } else if (!wpX.isBlank() && !wpZ.isBlank()) {
+                    int py = mc.player != null ? (int) Math.floor(mc.player.getY()) : 64;
+                    if (WaypointManager.add(wpName, parse(wpX, 0), parse(wpY, py), parse(wpZ, 0)) != null) {
+                        wpName = "";
+                        wpX = "";
+                        wpY = "";
+                        wpZ = "";
+                    }
+                }
+                return true;
+            }
+        };
+        buttons.x = cx;
+        buttons.y = y;
+        buttons.w = cw;
+        buttons.h = 20;
+        out.add(buttons);
+        y += 28;
+
+        for (Waypoint wp : new ArrayList<>(WaypointManager.all())) {
+            El row = new El() {
+                @Override
+                void draw(GuiGraphics g, int mx, int my) {
+                    rrect(g, x, y, w, h, 5, CARD);
+                    text(g, fit(wp.name, w - 130), x + 9, y + 6, TEXT);
+                    text(g, wp.x + " " + wp.y + " " + wp.z, x + 9, y + 18, DIM);
+                    Minecraft mc = Minecraft.getInstance();
+                    if (mc.player != null) {
+                        int d = (int) Math.round(Math.hypot(wp.x + 0.5 - mc.player.getX(), wp.z + 0.5 - mc.player.getZ()));
+                        textRight(g, d + "м", x + w - 70, y + 6, GuiTheme.accent());
+                    }
+                    pill(g, wp, x + w - 58, y + 8, wp.visible);
+                    button(g, x + w - 26, y + 8, 18, 14, "x", inside(mx, my) && mx >= x + w - 26, false);
+                }
+
+                @Override
+                boolean click(double mx, double my, int btn) {
+                    if (mx >= x + w - 26) {
+                        WaypointManager.remove(wp);
+                    } else if (mx >= x + w - 62) {
+                        wp.visible = !wp.visible;
+                        WaypointManager.save();
+                    }
+                    return true;
+                }
+            };
+            row.x = cx;
+            row.y = y;
+            row.w = cw;
+            row.h = 31;
+            out.add(row);
+            y += 36;
+        }
+        return y;
     }
 
     // --- аккаунты
 
-    private static final TextRef NICK = new TextRef(() -> nickInput, v -> nickInput = v, 16, true);
+    private static final TextRef NICK = new TextRef(() -> nickInput, v -> nickInput = v, 16, 1);
 
     private int buildAccounts(List<El> out, int top) {
         int y = top;
@@ -913,7 +1081,7 @@ public final class ClickGuiScreen extends Screen {
         }
         // боковое меню
         if (mx >= wx + 6 && mx < wx + SIDEBAR - 6 && my >= wy + 32) {
-            int i = (int) ((my - (wy + 32)) / 23);
+            int i = (int) ((my - (wy + 32)) / pitch());
             if (i >= 0 && i < TABS.size()) {
                 selectedTab = i;
                 openModule = null;
@@ -1009,7 +1177,11 @@ public final class ClickGuiScreen extends Screen {
         }
         int cp = event.codepoint();
         String v = focus.get().get();
-        boolean ok = focus.nick() ? cp < 128 && (Character.isLetterOrDigit(cp) || cp == '_') : cp >= 32 && cp != 127;
+        boolean ok = switch (focus.mode()) {
+            case 1 -> cp < 128 && (Character.isLetterOrDigit(cp) || cp == '_');
+            case 2 -> (cp >= '0' && cp <= '9') || (cp == '-' && v.isEmpty());
+            default -> cp >= 32 && cp != 127;
+        };
         if (ok && v.length() < focus.max()) {
             focus.set().accept(v + new String(Character.toChars(cp)));
             if (focus == SEARCH) {

@@ -3,6 +3,7 @@ package dev.darkcare.module;
 import dev.darkcare.DarkCare;
 import dev.darkcare.config.ConfigManager;
 import dev.darkcare.macro.MacroManager;
+import dev.darkcare.module.impl.*;
 import dev.darkcare.module.impl.ArmorHud;
 import dev.darkcare.module.impl.CritEffects;
 import dev.darkcare.module.impl.FovChanger;
@@ -42,6 +43,16 @@ public final class ModuleManager {
         Modules.INFO_HUD = reg(new InfoHud());
         Modules.ARMOR_HUD = reg(new ArmorHud());
         Modules.POTIONS_HUD = reg(new PotionsHud());
+        Modules.WORLD = reg(new WorldMod());
+        Modules.NAME_TAG = reg(new NameTag());
+        Modules.BETTER_NEAR = reg(new BetterNear());
+        Modules.WAYPOINTS = reg(new Waypoints());
+        Modules.AUTO_TOOLS = reg(new AutoTools());
+        Modules.AUTO_SPRINT = reg(new AutoSprint());
+        Modules.HOTBAR = reg(new HotbarMod());
+        Modules.SCOREBOARD = reg(new ScoreboardMod());
+        Modules.TAB = reg(new TabMod());
+        Modules.CHAT_ANIM = reg(new ChatAnim());
         Modules.THEME = reg(new GuiTheme());
     }
 

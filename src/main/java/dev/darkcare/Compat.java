@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -106,5 +107,14 @@ public final class Compat {
         ServerAddress address = ServerAddress.parseString(data.ip);
         mc.disconnect(new TitleScreen(), false);
         ConnectScreen.startConnecting(new TitleScreen(), mc, address, data, false, null);
+    }
+
+    public interface HudWrap {
+        void render(GuiGraphics graphics, DeltaTracker deltaTracker, HudElement previous);
+    }
+
+    /** Оборачивает стандартный элемент HUD (хотбар, чат, скорборд, таб). */
+    public static void wrapHud(Identifier element, HudWrap wrap) {
+        HudElementRegistry.replaceElement(element, prev -> (g, dt) -> wrap.render(g, dt, prev));
     }
 }

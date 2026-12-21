@@ -5,6 +5,7 @@ public enum Category {
     EFFECTS("Визуал"),
     CAMERA("Камера"),
     HUD("HUD"),
+    UTILITY("Утилиты"),
     INTERFACE("Интерфейс");
 
     public final String title;

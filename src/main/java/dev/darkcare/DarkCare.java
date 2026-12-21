@@ -2,7 +2,10 @@ package dev.darkcare;
 
 import dev.darkcare.account.AccountManager;
 import dev.darkcare.config.ConfigManager;
+import dev.darkcare.badge.DcUsers;
 import dev.darkcare.gui.ClickGuiScreen;
+import dev.darkcare.hud.HudWrappers;
+import dev.darkcare.waypoint.WaypointManager;
 import dev.darkcare.module.FovController;
 import dev.darkcare.module.ModuleManager;
 import dev.darkcare.module.Modules;
@@ -35,6 +38,8 @@ public class DarkCare implements ClientModInitializer {
         ModuleManager.init();
         ConfigManager.load();
         AccountManager.init();
+        WaypointManager.load();
+        HudWrappers.register();
 
         // Клавиша 0 открывает ClickGUI (меняется в настройках управления).
         guiKey = Compat.registerKey("key.darkcare.gui", GLFW.GLFW_KEY_0);
@@ -46,6 +51,7 @@ public class DarkCare implements ClientModInitializer {
                     mc.setScreen(new ClickGuiScreen());
                 }
             }
+            DcUsers.tick();
             ModuleManager.tick(mc);
         });
 

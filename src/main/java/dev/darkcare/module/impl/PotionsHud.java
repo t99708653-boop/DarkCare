@@ -2,15 +2,22 @@ package dev.darkcare.module.impl;
 
 import dev.darkcare.module.Category;
 import dev.darkcare.module.DcModule;
+import dev.darkcare.setting.BoolSetting;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.effect.MobEffectInstance;
 
-/** Список активных эффектов зелий с оставшимся временем (справа, под кнопками). */
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+/** Мини-окно с активными эффектами и временем до их окончания. */
 public final class PotionsHud extends DcModule {
+    public final BoolSetting warn = add(new BoolSetting("warn", "Красить, когда осталось меньше 10 с", true));
+
     public PotionsHud() {
-        super("potions_hud", "Эффекты", "Отображение активных эффектов и времени до конца", Category.HUD, false);
+        super("potions_hud", "Эффекты", "Мини-окно с активными эффектами и временем до конца", Category.HUD, true);
     }
 
     @Override
@@ -18,17 +25,33 @@ public final class PotionsHud extends DcModule {
         if (mc.player == null || mc.player.getActiveEffects().isEmpty()) {
             return;
         }
-        int y = 60;
+        List<MobEffectInstance> effects = new ArrayList<>(mc.player.getActiveEffects());
+        effects.sort(Comparator.comparingInt(MobEffectInstance::getDuration));
         int right = mc.getWindow().getGuiScaledWidth() - 4;
-        for (MobEffectInstance e : mc.player.getActiveEffects()) {
-            String name = e.getEffect().value().getDisplayName().getString() + " " + (e.getAmplifier() + 1);
-            String time = e.isInfiniteDuration() ? "∞" : (e.getDuration() / 20 / 60) + ":" + String.format("%02d", e.getDuration() / 20 % 60);
-            String line = name + "  " + time;
-            int w = mc.font.width(line);
-            g.fill(right - w - 8, y, right, y + 12, 0x90101018);
-            g.fill(right - 2, y, right, y + 12, GuiTheme.accent());
-            g.drawString(mc.font, line, right - w - 5, y + 2, 0xFFD8D8EC);
-            y += 14;
+        int y = 40;
+        int w = 110;
+        List<String> names = new ArrayList<>();
+        for (MobEffectInstance e : effects) {
+            String n = e.getEffect().value().getDisplayName().getString();
+            if (e.getAmplifier() > 0) {
+                n += " " + (e.getAmplifier() + 1);
+            }
+            names.add(n);
+            w = Math.max(w, mc.font.width(n) + 50);
+        }
+        int h = 14 + effects.size() * 11;
+        g.fill(right - w, y, right, y + h, 0xB0101018);
+        g.fill(right - 2, y, right, y + h, GuiTheme.accent());
+        g.drawString(mc.font, "Эффекты", right - w + 5, y + 3, GuiTheme.accent());
+        int ty = y + 14;
+        for (int i = 0; i < effects.size(); i++) {
+            MobEffectInstance e = effects.get(i);
+            int sec = e.getDuration() / 20;
+            String time = e.isInfiniteDuration() ? "∞" : (sec / 60) + ":" + String.format("%02d", sec % 60);
+            int col = warn.get() && !e.isInfiniteDuration() && sec < 10 ? 0xFFE07C7C : 0xFFD8D8EC;
+            g.drawString(mc.font, names.get(i), right - w + 5, ty, 0xFFE6E6F0);
+            g.drawString(mc.font, time, right - 6 - mc.font.width(time), ty, col);
+            ty += 11;
         }
     }
 }
