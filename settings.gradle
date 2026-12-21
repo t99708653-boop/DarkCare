@@ -10,10 +10,3 @@ pluginManagement {
 }
 
 rootProject.name = 'darkcare'
-
-// Версия Minecraft выбирается так: ./gradlew build -Pmc=1.21.8 (по умолчанию 1.21.11).
-// Для 26.x (игра без обфускации) используется другой файл сборки.
-def mcVersion = gradle.startParameter.projectProperties.get('mc') ?: '1.21.11'
-if (mcVersion.startsWith('26.')) {
-    rootProject.buildFileName = 'build-unobf.gradle'
-}

@@ -47,7 +47,7 @@ public final class BetterNear extends DcModule {
         int rows = Math.max(1, near.size());
         int w = 96;
         for (AbstractClientPlayer p : near) {
-            w = Math.max(w, mc.font.width(p.getName().getString()) + 62);
+            w = Math.max(w, mc.font.width(p.getGameProfile().name()) + 62);
         }
         int[] pos = place(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), w, 14 + rows * 10, 4, InfoHud.bottom());
         int x = pos[0];
@@ -68,7 +68,7 @@ public final class BetterNear extends DcModule {
             double rel = ((bearing - yaw) % 360 + 540) % 360 - 180;
             int idx = (int) Math.floorMod(Math.round(rel / 45.0), 8L);
             String dist = (int) Math.round(Math.sqrt(p.distanceToSqr(mc.player))) + "м";
-            g.drawString(mc.font, p.getName().getString(), x + 6, ty, 0xFFE6E6F0);
+            g.drawString(mc.font, p.getGameProfile().name(), x + 6, ty, 0xFFE6E6F0);
             String right = (arrows.get() ? ARROWS[idx] + " " : "") + dist;
             g.drawString(mc.font, right, x + w - 4 - mc.font.width(right), ty, 0xFFB8B8C4);
             ty += 10;

@@ -8,6 +8,8 @@ import dev.darkcare.util.Draw;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
@@ -15,7 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Редактор расположения HUD: перетащите окна Better Near, эффектов и других в любое место. */
-public final class HudEditorScreen extends DcScreen {
+public final class HudEditorScreen extends Screen {
     public static boolean editing;
 
     private final Screen parent;
@@ -86,9 +88,9 @@ public final class HudEditorScreen extends DcScreen {
     }
 
     @Override
-    protected boolean dcClick(double ex, double ey, int ebtn) {
-        double mx = ex;
-        double my = ey;
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mx = event.x();
+        double my = event.y();
         if (my >= this.height / 2 - 4 && my < this.height / 2 + 12) {
             if (mx >= this.width / 2 - 62 && mx < this.width / 2 - 2) {
                 onClose();
@@ -115,32 +117,32 @@ public final class HudEditorScreen extends DcScreen {
                 return true;
             }
         }
-        return false;
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    protected boolean dcDrag(double ex, double ey, int ebtn, double dx, double dy) {
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
         if (dragging != null) {
-            dragging.hudX = Math.max(0, (int) ex - dragDx);
-            dragging.hudY = Math.max(0, (int) ey - dragDy);
+            dragging.hudX = Math.max(0, (int) event.x() - dragDx);
+            dragging.hudY = Math.max(0, (int) event.y() - dragDy);
             ConfigManager.markDirty();
             return true;
         }
-        return false;
+        return super.mouseDragged(event, dx, dy);
     }
 
     @Override
-    protected boolean dcRelease(double ex, double ey, int ebtn) {
+    public boolean mouseReleased(MouseButtonEvent event) {
         dragging = null;
-        return false;
+        return super.mouseReleased(event);
     }
 
     @Override
-    protected boolean dcKey(int ekey) {
-        if (ekey == GLFW.GLFW_KEY_ESCAPE) {
+    public boolean keyPressed(KeyEvent event) {
+        if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
             onClose();
             return true;
         }
-        return false;
+        return super.keyPressed(event);
     }
 }

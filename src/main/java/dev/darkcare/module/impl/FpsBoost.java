@@ -1,6 +1,5 @@
 package dev.darkcare.module.impl;
 
-import dev.darkcare.Compat;
 import dev.darkcare.module.Category;
 import dev.darkcare.module.DcModule;
 import dev.darkcare.module.Modules;
@@ -15,6 +14,7 @@ import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ParticleStatus;
 
 import java.util.HashSet;
 import java.util.List;
@@ -71,7 +71,7 @@ public final class FpsBoost extends DcModule {
     private int ticks;
     private boolean applied;
     private String appliedSig = "";
-    private Object origParticles;
+    private ParticleStatus origParticles;
     private boolean origShadows;
     private int origBlend;
     private int origRender;
@@ -185,7 +185,7 @@ public final class FpsBoost extends DcModule {
         Minecraft mc = Minecraft.getInstance();
         Options o = mc.options;
         if (applied && o != null) {
-            Compat.setParticles(o, origParticles);
+            o.particles().set(origParticles);
             o.entityShadows().set(origShadows);
             o.biomeBlendRadius().set(origBlend);
             o.renderDistance().set(origRender);
@@ -213,7 +213,7 @@ public final class FpsBoost extends DcModule {
             return;
         }
         if (!applied) {
-            origParticles = Compat.getParticles(o);
+            origParticles = o.particles().get();
             origShadows = o.entityShadows().get();
             origBlend = o.biomeBlendRadius().get();
             origRender = o.renderDistance().get();
@@ -253,12 +253,12 @@ public final class FpsBoost extends DcModule {
             case 3 -> 0.5;
             default -> entityScale.get();
         };
-        Object particles = switch (p) {
-            case 1 -> Compat.particleLevel(0);
-            case 2, 3 -> Compat.particleLevel(1);
+        ParticleStatus particles = switch (p) {
+            case 1 -> ParticleStatus.DECREASED;
+            case 2, 3 -> ParticleStatus.MINIMAL;
             default -> switch (particleMode.index()) {
-                case 1 -> Compat.particleLevel(0);
-                case 2 -> Compat.particleLevel(1);
+                case 1 -> ParticleStatus.DECREASED;
+                case 2 -> ParticleStatus.MINIMAL;
                 default -> origParticles;
             };
         };
@@ -269,7 +269,7 @@ public final class FpsBoost extends DcModule {
         o.ambientOcclusion().set(ao ? false : origAo);
         o.bobView().set(bob ? false : origBob);
         o.entityDistanceScaling().set(Math.min(origEntity, ent));
-        Compat.setParticles(o, particles);
+        o.particles().set(particles);
         o.entityShadows().set(p != 0 || noShadows.get() ? false : origShadows);
         o.biomeBlendRadius().set(p != 0 || lowBlend.get() ? Math.min(origBlend, p >= 2 ? 0 : 1) : origBlend);
     }

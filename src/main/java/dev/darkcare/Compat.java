@@ -11,7 +11,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.ConnectScreen;
-import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.resources.Identifier;
@@ -126,48 +125,5 @@ public final class Compat {
     /** Оборачивает стандартный элемент HUD (хотбар, чат, скорборд, таб). */
     public static void wrapHud(Identifier element, HudWrap wrap) {
         HudElementRegistry.replaceElement(element, prev -> (g, dt) -> wrap.render(g, dt, prev));
-    }
-
-    // ---- 2D-трансформации GUI (в версиях до 1.21.6 это PoseStack, дальше Matrix3x2fStack)
-
-    public static void pushPose(GuiGraphics g) {
-        g.pose().pushMatrix();
-    }
-
-    public static void popPose(GuiGraphics g) {
-        g.pose().popMatrix();
-    }
-
-    public static void translate(GuiGraphics g, float x, float y) {
-        g.pose().translate(x, y);
-    }
-
-    public static void scale(GuiGraphics g, float x, float y) {
-        g.pose().scale(x, y);
-    }
-
-    public static void rotate(GuiGraphics g, float radians) {
-        g.pose().rotate(radians);
-    }
-
-    /** Ник игрока из записи списка игроков. */
-    public static String profileName(PlayerInfo info) {
-        return info.getProfile().name();
-    }
-
-    // ---- частицы: тип ParticleStatus лежит в разных пакетах, поэтому работаем с ним через Object
-
-    public static Object getParticles(net.minecraft.client.Options o) {
-        return o.particles().get();
-    }
-
-    @SuppressWarnings("unchecked")
-    public static void setParticles(net.minecraft.client.Options o, Object status) {
-        ((net.minecraft.client.OptionInstance<Object>) (Object) o.particles()).set(status);
-    }
-
-    /** 0 - уменьшенные, 1 - минимальные. */
-    public static Object particleLevel(int level) {
-        return level == 0 ? net.minecraft.server.level.ParticleStatus.DECREASED : net.minecraft.server.level.ParticleStatus.MINIMAL;
     }
 }

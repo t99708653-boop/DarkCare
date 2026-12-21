@@ -18,7 +18,7 @@ public abstract class TabOverlayMixin {
         if (Modules.TAB == null || !Modules.TAB.isEnabled() || !Modules.TAB.badge.get()) {
             return;
         }
-        if (DcUsers.isDcUser(dev.darkcare.Compat.profileName(info))) {
+        if (DcUsers.isDcUser(info.getProfile().name())) {
             cir.setReturnValue(Component.empty().append(DcUsers.badge()).append(" ").append(cir.getReturnValue()));
         }
     }

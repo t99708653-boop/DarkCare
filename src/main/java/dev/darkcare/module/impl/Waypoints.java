@@ -1,6 +1,5 @@
 package dev.darkcare.module.impl;
 
-import dev.darkcare.Compat;
 import dev.darkcare.module.Category;
 import dev.darkcare.module.DcModule;
 import dev.darkcare.setting.BoolSetting;
@@ -63,14 +62,14 @@ public final class Waypoints extends DcModule {
             int ax = cx + (int) Math.round(Math.sin(rel) * r);
             int ay = cy - (int) Math.round(Math.cos(rel) * r);
 
-            Compat.pushPose(g);
-            Compat.translate(g, ax, ay);
-            Compat.rotate(g, (float) rel);
+            g.pose().pushMatrix();
+            g.pose().translate(ax, ay);
+            g.pose().rotate((float) rel);
             for (int i = 0; i < 9; i++) {
                 int half = i / 2;
                 g.fill(-half, -5 + i, half + 1, -4 + i, col);
             }
-            Compat.popPose(g);
+            g.pose().popMatrix();
 
             String label = w.name + "  " + (int) Math.round(dist) + "м";
             int tw = mc.font.width(label);
