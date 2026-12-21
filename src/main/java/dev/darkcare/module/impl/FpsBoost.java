@@ -9,7 +9,6 @@ import dev.darkcare.setting.NumberSetting;
 import dev.darkcare.util.FpsMeter;
 import dev.darkcare.util.ParticleFx;
 import net.minecraft.client.CloudStatus;
-import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
@@ -42,7 +41,6 @@ public final class FpsBoost extends DcModule {
             List.of("Свой", "Лёгкий", "Сильный", "Максимум (слабые телефоны)"), 2));
     public final NumberSetting renderDist = add(new NumberSetting("render_dist", "Дальность прорисовки (чанки)", 8, 2, 32, 1));
     public final NumberSetting simDist = add(new NumberSetting("sim_dist", "Дальность симуляции (чанки)", 6, 5, 32, 1));
-    public final BoolSetting fastGraphics = add(new BoolSetting("fast_graphics", "Быстрая графика", true));
     public final BoolSetting noClouds = add(new BoolSetting("no_clouds", "Без облаков", true));
     public final BoolSetting noAo = add(new BoolSetting("no_ao", "Без плавного освещения", true));
     public final BoolSetting noBob = add(new BoolSetting("no_bob", "Без покачивания камеры", false));
@@ -78,7 +76,6 @@ public final class FpsBoost extends DcModule {
     private int origBlend;
     private int origRender;
     private int origSim;
-    private GraphicsStatus origGraphics;
     private CloudStatus origClouds;
     private boolean origAo;
     private boolean origBob;
@@ -193,7 +190,6 @@ public final class FpsBoost extends DcModule {
             o.biomeBlendRadius().set(origBlend);
             o.renderDistance().set(origRender);
             o.simulationDistance().set(origSim);
-            o.graphicsMode().set(origGraphics);
             o.cloudStatus().set(origClouds);
             o.ambientOcclusion().set(origAo);
             o.bobView().set(origBob);
@@ -205,7 +201,7 @@ public final class FpsBoost extends DcModule {
     }
 
     private String signature() {
-        return preset.index() + "|" + renderDist.getInt() + "|" + simDist.getInt() + "|" + fastGraphics.get()
+        return preset.index() + "|" + renderDist.getInt() + "|" + simDist.getInt() 
                 + "|" + noClouds.get() + "|" + noAo.get() + "|" + noBob.get() + "|" + entityScale.get()
                 + "|" + particleMode.index() + "|" + noShadows.get() + "|" + lowBlend.get();
     }
@@ -222,7 +218,6 @@ public final class FpsBoost extends DcModule {
             origBlend = o.biomeBlendRadius().get();
             origRender = o.renderDistance().get();
             origSim = o.simulationDistance().get();
-            origGraphics = o.graphicsMode().get();
             origClouds = o.cloudStatus().get();
             origAo = o.ambientOcclusion().get();
             origBob = o.bobView().get();
@@ -249,7 +244,6 @@ public final class FpsBoost extends DcModule {
             case 3 -> 5;
             default -> simDist.getInt();
         };
-        boolean fast = p != 0 || fastGraphics.get();
         boolean clouds = p != 0 || noClouds.get();
         boolean ao = p != 0 || noAo.get();
         boolean bob = p >= 2 || noBob.get();
@@ -271,7 +265,6 @@ public final class FpsBoost extends DcModule {
         // Игрок не должен получить дальность хуже, чем выбрал, только если он сам её уменьшил ещё сильнее.
         o.renderDistance().set(Math.min(origRender, rd));
         o.simulationDistance().set(Math.min(origSim, Math.max(5, sd)));
-        o.graphicsMode().set(fast ? GraphicsStatus.FAST : origGraphics);
         o.cloudStatus().set(clouds ? CloudStatus.OFF : origClouds);
         o.ambientOcclusion().set(ao ? false : origAo);
         o.bobView().set(bob ? false : origBob);
