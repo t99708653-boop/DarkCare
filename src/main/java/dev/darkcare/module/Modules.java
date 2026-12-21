@@ -1,0 +1,29 @@
+package dev.darkcare.module;
+
+import dev.darkcare.module.impl.CritEffects;
+import dev.darkcare.module.impl.FovChanger;
+import dev.darkcare.module.impl.FpsBoost;
+import dev.darkcare.module.impl.GroundItems;
+import dev.darkcare.module.impl.InfoHud;
+import dev.darkcare.module.impl.KillEffects;
+import dev.darkcare.module.impl.ModuleList;
+import dev.darkcare.module.impl.NoHurtCam;
+import dev.darkcare.module.impl.Watermark;
+import dev.darkcare.module.impl.Zoom;
+
+/** Статические ссылки на модули (для миксинов и перекрёстных вызовов). */
+public final class Modules {
+    public static FpsBoost FPS_BOOST;
+    public static KillEffects KILL_EFFECTS;
+    public static CritEffects CRIT_EFFECTS;
+    public static GroundItems GROUND_ITEMS;
+    public static FovChanger FOV;
+    public static Zoom ZOOM;
+    public static NoHurtCam NO_HURT_CAM;
+    public static Watermark WATERMARK;
+    public static ModuleList MODULE_LIST;
+    public static InfoHud INFO_HUD;
+
+    private Modules() {
+    }
+}

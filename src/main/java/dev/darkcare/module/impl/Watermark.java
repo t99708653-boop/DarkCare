@@ -1,0 +1,34 @@
+package dev.darkcare.module.impl;
+
+import dev.darkcare.module.Category;
+import dev.darkcare.module.DcModule;
+import dev.darkcare.setting.BoolSetting;
+import dev.darkcare.util.FpsMeter;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+
+public final class Watermark extends DcModule {
+    public final BoolSetting showFps = add(new BoolSetting("show_fps", "Показывать FPS", true));
+
+    public Watermark() {
+        super("watermark", "Ватермарк", "Название мода и FPS в углу экрана", Category.HUD, true);
+    }
+
+    @Override
+    public void onHud(GuiGraphics g, DeltaTracker deltaTracker, Minecraft mc) {
+        Font font = mc.font;
+        String brand = "DarkCare";
+        String tail = showFps.get() ? "  " + FpsMeter.get() + " FPS" : "";
+        int w = font.width(brand) + font.width(tail) + 10;
+        int x = 4;
+        int y = 4;
+        g.fill(x, y, x + w, y + 14, 0xB0101018);
+        g.fill(x, y, x + 2, y + 14, 0xFF8B5CF6);
+        g.drawString(font, brand, x + 6, y + 3, 0xFFB794F6);
+        if (!tail.isEmpty()) {
+            g.drawString(font, tail, x + 6 + font.width(brand), y + 3, 0xFFC8C8DC);
+        }
+    }
+}

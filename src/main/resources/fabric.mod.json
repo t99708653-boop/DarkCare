@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "darkcare",
+  "version": "${version}",
+  "name": "DarkCare",
+  "description": "Клиентский визуальный мод: ClickGUI на клавише 0, оптимизация FPS, эффекты убийств и критов, подписи предметов, камера, HUD и смена аккаунта.",
+  "authors": ["DarkCare"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.darkcare.DarkCare"]
+  },
+  "mixins": [
+    {
+      "config": "darkcare.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

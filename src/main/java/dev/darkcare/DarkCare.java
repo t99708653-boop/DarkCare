@@ -1,0 +1,84 @@
+package dev.darkcare;
+
+import dev.darkcare.account.AccountManager;
+import dev.darkcare.config.ConfigManager;
+import dev.darkcare.gui.ClickGuiScreen;
+import dev.darkcare.module.FovController;
+import dev.darkcare.module.ModuleManager;
+import dev.darkcare.module.Modules;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionResult;
+import org.lwjgl.glfw.GLFW;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class DarkCare implements ClientModInitializer {
+    public static final String MOD_ID = "darkcare";
+    public static final Logger LOGGER = LoggerFactory.getLogger("DarkCare");
+
+    public static KeyMapping guiKey;
+
+    @Override
+    public void onInitializeClient() {
+        ModuleManager.init();
+        ConfigManager.load();
+        AccountManager.init();
+
+        // Клавиша 0 открывает ClickGUI (меняется в настройках управления).
+        guiKey = Compat.registerKey("key.darkcare.gui", GLFW.GLFW_KEY_0);
+        Modules.ZOOM.key = Compat.registerKey("key.darkcare.zoom", GLFW.GLFW_KEY_C);
+
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            while (guiKey.consumeClick()) {
+                if (mc.screen == null && mc.level != null) {
+                    mc.setScreen(new ClickGuiScreen());
+                }
+            }
+            ModuleManager.tick(mc);
+        });
+
+        Compat.registerHud(Hud::render);
+
+        AttackEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
+            if (level.isClientSide() && player == Minecraft.getInstance().player) {
+                try {
+                    Modules.KILL_EFFECTS.onAttack(entity);
+                    Modules.CRIT_EFFECTS.onAttack(player, entity);
+                } catch (Throwable t) {
+                    LOGGER.error("Ошибка обработки атаки", t);
+                }
+            }
+            return InteractionResult.PASS;
+        });
+
+        // Кнопка DarkCare в главном меню, меню паузы и списке серверов: там удобно сменить аккаунт.
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+            if (screen instanceof TitleScreen || screen instanceof PauseScreen
+                    || screen instanceof JoinMultiplayerScreen) {
+                Screens.getButtons(screen).add(
+                        Button.builder(Component.literal("DarkCare"), b -> client.setScreen(new ClickGuiScreen()))
+                                .bounds(4, 4, 70, 20)
+                                .build());
+            }
+        });
+
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            FovController.restore(client);
+            ConfigManager.save();
+        });
+
+        LOGGER.info("DarkCare загружен. Меню: клавиша 0.");
+    }
+}
