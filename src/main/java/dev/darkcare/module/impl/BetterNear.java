@@ -25,6 +25,7 @@ public final class BetterNear extends DcModule {
     public BetterNear() {
         super("better_near", "Better Near", "Список игроков рядом (до 50 блоков, до 5 человек) и направление к ним",
                 Category.HUD, true);
+        movable = true;
     }
 
     @Override
@@ -43,13 +44,14 @@ public final class BetterNear extends DcModule {
         if (near.size() > maxPlayers.getInt()) {
             near = near.subList(0, maxPlayers.getInt());
         }
-        int x = 4;
-        int y = InfoHud.bottom();
         int rows = Math.max(1, near.size());
         int w = 96;
         for (AbstractClientPlayer p : near) {
             w = Math.max(w, mc.font.width(p.getGameProfile().name()) + 62);
         }
+        int[] pos = place(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), w, 14 + rows * 10, 4, InfoHud.bottom());
+        int x = pos[0];
+        int y = pos[1];
         g.fill(x, y, x + w, y + 14 + rows * 10, 0xB0101018);
         g.fill(x, y, x + 2, y + 14 + rows * 10, GuiTheme.accent());
         g.drawString(mc.font, "Рядом", x + 6, y + 3, GuiTheme.accent());

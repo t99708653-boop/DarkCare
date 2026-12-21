@@ -28,6 +28,7 @@ public final class DcUsers {
     private static final String URL = "https://raw.githubusercontent.com/t99708653-boop/DarkCare/main/users.json";
     private static volatile Set<String> users = Set.of();
     private static volatile Map<String, String> donors = Map.of();
+    private static volatile Map<String, Set<String>> cosmetics = Map.of();
     private static volatile long lastFetch;
     private static volatile boolean fetching;
 
@@ -65,6 +66,18 @@ public final class DcUsers {
                         d.put(e.getKey().toLowerCase(Locale.ROOT), e.getValue().getAsString());
                     }
                 }
+                Map<String, Set<String>> c = new HashMap<>();
+                if (root.has("cosmetics")) {
+                    for (var e : root.getAsJsonObject("cosmetics").entrySet()) {
+                        Set<String> ids = new HashSet<>();
+                        for (JsonElement x : e.getValue().getAsJsonArray()) {
+                            ids.add(x.getAsString());
+                        }
+                        c.put(e.getKey().toLowerCase(Locale.ROOT), ids);
+                        u.add(e.getKey().toLowerCase(Locale.ROOT));
+                    }
+                }
+                cosmetics = c;
                 users = u;
                 donors = d;
             }
@@ -84,6 +97,11 @@ public final class DcUsers {
             return true;
         }
         return users.contains(name.toLowerCase(Locale.ROOT)) || donors.containsKey(name.toLowerCase(Locale.ROOT));
+    }
+
+    public static Set<String> cosmeticsOf(String name) {
+        Set<String> s = cosmetics.get(name.toLowerCase(Locale.ROOT));
+        return s == null ? Set.of() : s;
     }
 
     public static String donor(String name) {

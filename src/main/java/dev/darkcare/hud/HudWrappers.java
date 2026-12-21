@@ -21,6 +21,8 @@ import net.minecraft.world.item.ItemStack;
 /** Своё оформление стандартных элементов HUD: хотбар, скорборд, список игроков, чат. */
 public final class HudWrappers {
     private static float selX = -1;
+    private static long tabLast;
+    private static long tabStart;
 
     private HudWrappers() {
     }
@@ -139,10 +141,23 @@ public final class HudWrappers {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        float s = (float) m.scale.get();
+        long now = System.currentTimeMillis();
+        if (now - tabLast > 150) {
+            tabStart = now;
+        }
+        tabLast = now;
+        float e = 1f;
+        if (m.animation.get()) {
+            float t = Math.min(1f, (now - tabStart) / 220f);
+            e = 1f - (1f - t) * (1f - t) * (1f - t);
+        }
+        int style = m.animStyle.index();
+        float slide = (style == 0 || style == 2) ? -30f * (1f - e) : 0f;
+        float zoom = (style == 1 || style == 2) ? 0.85f + 0.15f * e : 1f;
+        float s = (float) m.scale.get() * zoom;
         float w = mc.getWindow().getGuiScaledWidth();
         g.pose().pushMatrix();
-        g.pose().translate(w / 2f, (float) m.offsetY.get());
+        g.pose().translate(w / 2f, (float) m.offsetY.get() + slide);
         g.pose().scale(s, s);
         g.pose().translate(-w / 2f, 0);
         try {

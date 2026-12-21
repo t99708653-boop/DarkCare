@@ -4,6 +4,7 @@ import dev.darkcare.account.AccountManager;
 import dev.darkcare.config.ConfigManager;
 import dev.darkcare.badge.DcUsers;
 import dev.darkcare.gui.ClickGuiScreen;
+import dev.darkcare.gui.HudEditorScreen;
 import dev.darkcare.hud.HudWrappers;
 import dev.darkcare.waypoint.WaypointManager;
 import dev.darkcare.module.FovController;
@@ -18,6 +19,7 @@ import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
@@ -76,6 +78,16 @@ public class DarkCare implements ClientModInitializer {
                 Screens.getButtons(screen).add(
                         Button.builder(Component.literal("DarkCare"), b -> client.setScreen(new ClickGuiScreen()))
                                 .bounds(4, 4, 70, 20)
+                                .build());
+            }
+        });
+
+        // Кнопка в чате (чуть выше строки ввода): редактор расположения HUD
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+            if (screen instanceof ChatScreen) {
+                Screens.getButtons(screen).add(
+                        Button.builder(Component.literal("DarkCare: HUD"), b -> client.setScreen(new HudEditorScreen(null)))
+                                .bounds(width - 88, height - 32, 84, 14)
                                 .build());
             }
         });

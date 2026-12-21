@@ -18,17 +18,20 @@ public final class PotionsHud extends DcModule {
 
     public PotionsHud() {
         super("potions_hud", "Эффекты", "Мини-окно с активными эффектами и временем до конца", Category.HUD, true);
+        movable = true;
     }
 
     @Override
     public void onHud(GuiGraphics g, DeltaTracker dt, Minecraft mc) {
-        if (mc.player == null || mc.player.getActiveEffects().isEmpty()) {
+        if (mc.player == null) {
+            return;
+        }
+        boolean editing = dev.darkcare.gui.HudEditorScreen.editing;
+        if (mc.player.getActiveEffects().isEmpty() && !editing) {
             return;
         }
         List<MobEffectInstance> effects = new ArrayList<>(mc.player.getActiveEffects());
         effects.sort(Comparator.comparingInt(MobEffectInstance::getDuration));
-        int right = mc.getWindow().getGuiScaledWidth() - 4;
-        int y = 40;
         int w = 110;
         List<String> names = new ArrayList<>();
         for (MobEffectInstance e : effects) {
@@ -39,11 +42,22 @@ public final class PotionsHud extends DcModule {
             names.add(n);
             w = Math.max(w, mc.font.width(n) + 50);
         }
-        int h = 14 + effects.size() * 11;
+        if (effects.isEmpty()) {
+            names.add("Скорость II");
+        }
+        int h = 14 + Math.max(1, effects.size()) * 11;
+        int sw = mc.getWindow().getGuiScaledWidth();
+        int[] pos = place(sw, mc.getWindow().getGuiScaledHeight(), w, h, sw - w - 4, 40);
+        int right = pos[0] + w;
+        int y = pos[1];
         g.fill(right - w, y, right, y + h, 0xB0101018);
         g.fill(right - 2, y, right, y + h, GuiTheme.accent());
         g.drawString(mc.font, "Эффекты", right - w + 5, y + 3, GuiTheme.accent());
         int ty = y + 14;
+        if (effects.isEmpty()) {
+            g.drawString(mc.font, names.get(0), right - w + 5, ty, 0xFFE6E6F0);
+            g.drawString(mc.font, "1:30", right - 6 - mc.font.width("1:30"), ty, 0xFFD8D8EC);
+        }
         for (int i = 0; i < effects.size(); i++) {
             MobEffectInstance e = effects.get(i);
             int sec = e.getDuration() / 20;

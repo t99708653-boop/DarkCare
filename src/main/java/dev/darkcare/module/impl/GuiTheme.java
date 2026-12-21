@@ -16,6 +16,8 @@ public final class GuiTheme extends DcModule {
             List.of("Фиолетовый", "Оранжевый", "Голубой", "Зелёный", "Розовый"), 0));
     public final BoolSetting animation = add(new BoolSetting("animation", "Анимация окна", true));
 
+    public final ModeSetting size = add(new ModeSetting("size", "Размер окна меню", List.of("Малое", "Обычное", "Большое"), 1));
+    public final dev.darkcare.setting.NumberSetting dim = add(new dev.darkcare.setting.NumberSetting("dim", "Затемнение фона (%)", 47, 0, 90, 5));
     public final BoolSetting reconnect = add(new BoolSetting("reconnect", "Переподключаться к серверу после смены ника", true));
 
     public GuiTheme() {
@@ -25,6 +27,16 @@ public final class GuiTheme extends DcModule {
     public static int accent() {
         GuiTheme t = Modules.THEME;
         return t == null || !t.isEnabled() ? COLORS[0] : COLORS[t.accent.index()];
+    }
+
+    public static float sizeScale() {
+        GuiTheme t = Modules.THEME;
+        return t == null ? 1f : new float[]{0.85f, 1f, 1.2f}[t.size.index()];
+    }
+
+    public static int dimAlpha() {
+        GuiTheme t = Modules.THEME;
+        return t == null ? 0x78 : (int) (t.dim.get() * 2.55);
     }
 
     public static boolean animated() {

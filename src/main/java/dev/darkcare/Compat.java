@@ -78,7 +78,16 @@ public final class Compat {
 
     /** Зажата ли клавиша прямо сейчас (по коду GLFW). */
     public static boolean keyDown(int key) {
-        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), key);
+        Minecraft mc = Minecraft.getInstance();
+        if (key >= 1000) {
+            return switch (key - 1000) {
+                case 0 -> mc.mouseHandler.isLeftPressed();
+                case 1 -> mc.mouseHandler.isRightPressed();
+                case 2 -> mc.mouseHandler.isMiddlePressed();
+                default -> false;
+            };
+        }
+        return InputConstants.isKeyDown(mc.getWindow(), key);
     }
 
     /** Отправляет сообщение в чат или команду (если начинается с "/"). */

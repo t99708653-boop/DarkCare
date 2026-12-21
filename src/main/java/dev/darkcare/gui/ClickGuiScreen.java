@@ -69,7 +69,7 @@ public final class ClickGuiScreen extends Screen {
         }
         TABS.add(new Tab("Макросы", null, Kind.MACROS));
         TABS.add(new Tab("Метки", null, Kind.WAYPOINTS));
-        TABS.add(new Tab("Аккаунты", null, Kind.ACCOUNTS));
+        TABS.add(new Tab("Профиль", null, Kind.ACCOUNTS));
     }
 
     // состояние сохраняется между открытиями
@@ -265,8 +265,9 @@ public final class ClickGuiScreen extends Screen {
         alpha = e;
         float scale = 0.82f + 0.18f * e;
 
-        ww = Math.min(this.width - 10, 430);
-        wh = Math.min(this.height - 10, 262);
+        float ss = GuiTheme.sizeScale();
+        ww = Math.min(this.width - 10, (int) (430 * ss));
+        wh = Math.min(this.height - 10, (int) (262 * ss));
         wx = (this.width - ww) / 2;
         wy = (this.height - wh) / 2;
         cx = wx + SIDEBAR + 10;
@@ -274,7 +275,7 @@ public final class ClickGuiScreen extends Screen {
         cw = ww - SIDEBAR - 20;
         ch = wh - HEADER - 8;
 
-        g.fill(0, 0, this.width, this.height, ((int) (0x78 * e) << 24));
+        g.fill(0, 0, this.width, this.height, ((int) (GuiTheme.dimAlpha() * e) << 24));
 
         g.pose().pushMatrix();
         float mx0 = this.width / 2f;
@@ -551,6 +552,47 @@ public final class ClickGuiScreen extends Screen {
             } else if (s instanceof NumberSetting ns) {
                 y = addSlider(out, y, ns);
             }
+        }
+        if (m.actionLabel() != null) {
+            El act = new El() {
+                @Override
+                void draw(GuiGraphics g, int mx, int my) {
+                    button(g, x, y, w, h, m.actionLabel(), inside(mx, my), true);
+                }
+
+                @Override
+                boolean click(double mx, double my, int btn) {
+                    m.action();
+                    status = "Скопировано в буфер обмена";
+                    return true;
+                }
+            };
+            act.x = cx;
+            act.y = y;
+            act.w = cw;
+            act.h = 22;
+            out.add(act);
+            y += 27;
+        }
+        if (m.movable) {
+            El mv = new El() {
+                @Override
+                void draw(GuiGraphics g, int mx, int my) {
+                    button(g, x, y, w, h, "Переместить окно на экране", inside(mx, my), false);
+                }
+
+                @Override
+                boolean click(double mx, double my, int btn) {
+                    Minecraft.getInstance().setScreen(new HudEditorScreen(new ClickGuiScreen()));
+                    return true;
+                }
+            };
+            mv.x = cx;
+            mv.y = y;
+            mv.w = cw;
+            mv.h = 22;
+            out.add(mv);
+            y += 27;
         }
         return y;
     }
@@ -894,6 +936,8 @@ public final class ClickGuiScreen extends Screen {
 
     // --- аккаунты
 
+    private static String cfgInput = "";
+    private static final TextRef CFG = new TextRef(() -> cfgInput, v -> cfgInput = v, 24, 3);
     private static final TextRef NICK = new TextRef(() -> nickInput, v -> nickInput = v, 16, 1);
 
     private int buildAccounts(List<El> out, int top) {
@@ -989,6 +1033,85 @@ public final class ClickGuiScreen extends Screen {
         out.add(add);
         y += 27;
 
+        El cfgHead = new El() {
+            @Override
+            void draw(GuiGraphics g, int mx, int my) {
+                String act = ConfigManager.activeProfile();
+                text(g, "Конфиги" + (act.isEmpty() ? "" : "  (активный: " + act + ")"), x, y + 2, TEXT);
+            }
+        };
+        cfgHead.x = cx;
+        cfgHead.y = y;
+        cfgHead.w = cw;
+        cfgHead.h = 14;
+        out.add(cfgHead);
+        y += 16;
+
+        for (String cname : ConfigManager.profiles()) {
+            El row = new El() {
+                @Override
+                void draw(GuiGraphics g, int mx, int my) {
+                    boolean cur = cname.equals(ConfigManager.activeProfile());
+                    rrect(g, x, y, w, h, 5, CARD);
+                    text(g, fit(cname, w - 150), x + 9, y + 7, cur ? GOOD : TEXT);
+                    button(g, x + w - 138, y + 3, 56, 16, "Загрузить", inside(mx, my) && mx >= x + w - 138 && mx < x + w - 82, !cur);
+                    button(g, x + w - 78, y + 3, 52, 16, "Сохранить", inside(mx, my) && mx >= x + w - 78 && mx < x + w - 26, false);
+                    button(g, x + w - 24, y + 3, 18, 16, "x", inside(mx, my) && mx >= x + w - 24, false);
+                }
+
+                @Override
+                boolean click(double mx, double my, int btn) {
+                    String err = null;
+                    if (mx >= x + w - 24) {
+                        ConfigManager.deleteProfile(cname);
+                    } else if (mx >= x + w - 78) {
+                        err = ConfigManager.saveProfile(cname);
+                        status = err == null ? "Конфиг «" + cname + "» сохранён" : err;
+                    } else if (mx >= x + w - 138) {
+                        err = ConfigManager.loadProfile(cname);
+                        status = err == null ? "Конфиг «" + cname + "» загружен" : err;
+                    }
+                    statusColor = err == null ? GOOD : BAD;
+                    return true;
+                }
+            };
+            row.x = cx;
+            row.y = y;
+            row.w = cw;
+            row.h = 22;
+            out.add(row);
+            y += 27;
+        }
+
+        El newCfg = new El() {
+            @Override
+            void draw(GuiGraphics g, int mx, int my) {
+                field(g, x, y, w - 112, h, cfgInput, "название нового конфига", focus != null && focus.get() == CFG.get());
+                button(g, x + w - 106, y, 106, h, "Создать конфиг", inside(mx, my) && mx >= x + w - 106, true);
+            }
+
+            @Override
+            boolean click(double mx, double my, int btn) {
+                if (mx >= x + w - 106) {
+                    String err = ConfigManager.saveProfile(cfgInput.trim());
+                    statusColor = err == null ? GOOD : BAD;
+                    status = err == null ? "Конфиг «" + cfgInput.trim() + "» создан" : err;
+                    if (err == null) {
+                        cfgInput = "";
+                    }
+                } else {
+                    focus = CFG;
+                }
+                return true;
+            }
+        };
+        newCfg.x = cx;
+        newCfg.y = y;
+        newCfg.w = cw;
+        newCfg.h = 22;
+        out.add(newCfg);
+        y += 27;
+
         El st = new El() {
             @Override
             void draw(GuiGraphics g, int mx, int my) {
@@ -1062,6 +1185,16 @@ public final class ClickGuiScreen extends Screen {
         double mx = event.x();
         double my = event.y();
         int btn = event.button();
+        if (bindTarget != null) {
+            // во время назначения клавиши: средняя и боковые кнопки мыши тоже подходят
+            if (btn >= 2) {
+                bindTarget.accept(1000 + btn);
+            }
+            bindTarget = null;
+            bindMacro = null;
+            bindKeyOwner = null;
+            return true;
+        }
         focus = null;
         bindTarget = null;
         bindMacro = null;
@@ -1180,6 +1313,7 @@ public final class ClickGuiScreen extends Screen {
         boolean ok = switch (focus.mode()) {
             case 1 -> cp < 128 && (Character.isLetterOrDigit(cp) || cp == '_');
             case 2 -> (cp >= '0' && cp <= '9') || (cp == '-' && v.isEmpty());
+            case 3 -> Character.isLetterOrDigit(cp) || cp == '_' || cp == '-';
             default -> cp >= 32 && cp != 127;
         };
         if (ok && v.length() < focus.max()) {

@@ -18,6 +18,7 @@ public final class ArmorHud extends DcModule {
 
     public ArmorHud() {
         super("armor_hud", "Броня", "Отображение прочности брони и предмета в руке", Category.HUD, false);
+        movable = true;
     }
 
     @Override
@@ -25,8 +26,9 @@ public final class ArmorHud extends DcModule {
         if (mc.player == null) {
             return;
         }
-        int x = 6;
-        int y = mc.getWindow().getGuiScaledHeight() - 100;
+        int[] pos = place(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), 64, 95, 6, mc.getWindow().getGuiScaledHeight() - 100);
+        int x = pos[0] + 2;
+        int y = pos[1];
         for (EquipmentSlot slot : SLOTS) {
             ItemStack st = mc.player.getItemBySlot(slot);
             if (st.isEmpty()) {

@@ -14,16 +14,18 @@ public final class Watermark extends DcModule {
 
     public Watermark() {
         super("watermark", "Ватермарк", "Название мода и FPS в углу экрана", Category.HUD, true);
+        movable = true;
     }
 
     @Override
     public void onHud(GuiGraphics g, DeltaTracker deltaTracker, Minecraft mc) {
         Font font = mc.font;
         String brand = "DarkCare";
-        String tail = showFps.get() ? "  " + FpsMeter.get() + " FPS" : "";
+        String tail = showFps.get() && !DynamicIsland.owns() ? "  " + FpsMeter.get() + " FPS" : "";
         int w = font.width(brand) + font.width(tail) + 10;
-        int x = 4;
-        int y = 4;
+        int[] pos = place(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), w, 14, 4, 4);
+        int x = pos[0];
+        int y = pos[1];
         g.fill(x, y, x + w, y + 14, 0xB0101018);
         g.fill(x, y, x + 2, y + 14, GuiTheme.accent());
         g.drawString(font, brand, x + 6, y + 3, 0xFFB794F6);

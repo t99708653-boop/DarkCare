@@ -31,6 +31,7 @@ public final class InfoHud extends DcModule {
 
     public InfoHud() {
         super("info_hud", "Инфо-панель", "Координаты, направление, FPS и пинг под ватермарком", Category.HUD, true);
+        movable = true;
     }
 
     @Override
@@ -47,7 +48,7 @@ public final class InfoHud extends DcModule {
         if (direction.get()) {
             lines.add("Курс  " + p.getDirection().getName());
         }
-        if (fps.get()) {
+        if (fps.get() && !DynamicIsland.owns()) {
             lines.add("FPS  " + FpsMeter.get());
         }
         if (ping.get()) {
@@ -65,8 +66,9 @@ public final class InfoHud extends DcModule {
         for (String s : lines) {
             width = Math.max(width, font.width(s));
         }
-        int x = 4;
-        int y = 22;
+        int[] pos = place(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), width + 10, lines.size() * 10 + 4, 4, 22);
+        int x = pos[0];
+        int y = pos[1];
         g.fill(x, y, x + width + 10, y + lines.size() * 10 + 4, 0xB0101018);
         g.fill(x, y, x + 2, y + lines.size() * 10 + 4, GuiTheme.accent());
         bottom = y + lines.size() * 10 + 4;

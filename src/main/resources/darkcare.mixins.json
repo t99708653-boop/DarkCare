@@ -13,7 +13,9 @@
     "ClientLevelMixin",
     "FogMixin",
     "PlayerNameMixin",
-    "TabOverlayMixin"
+    "TabOverlayMixin",
+    "ItemEntityRendererMixin",
+    "AvatarRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 0

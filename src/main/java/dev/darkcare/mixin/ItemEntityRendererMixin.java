@@ -1,0 +1,49 @@
+package dev.darkcare.mixin;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import dev.darkcare.module.impl.ItemPhysics;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.ItemEntityRenderer;
+import net.minecraft.client.renderer.entity.state.ItemEntityRenderState;
+import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.AABB;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Физика предметов: убираем покачивание и вращение, плоские предметы кладём на землю. */
+@Mixin(ItemEntityRenderer.class)
+public abstract class ItemEntityRendererMixin {
+    @Redirect(method = "submit(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;sin(D)F"), require = 0)
+    private float darkcare$noBob(double value) {
+        return ItemPhysics.active() ? -1.0f : Mth.sin(value);
+    }
+
+    @Redirect(method = "submit(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/item/ItemEntity;getSpin(FF)F"), require = 0)
+    private float darkcare$noSpin(float age, float bob) {
+        return ItemPhysics.active() ? bob * 6.2831855f : ItemEntity.getSpin(age, bob);
+    }
+
+    @Inject(method = "submit(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/client/renderer/entity/ItemEntityRenderer;submitMultipleFromCount(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/ItemClusterRenderState;Lnet/minecraft/util/RandomSource;)V"),
+            require = 0)
+    private void darkcare$flat(ItemEntityRenderState state, PoseStack pose, SubmitNodeCollector collector,
+                               CameraRenderState camera, CallbackInfo ci) {
+        if (!ItemPhysics.lieFlat()) {
+            return;
+        }
+        AABB box = state.item.getModelBoundingBox();
+        if (box.getZsize() < 0.1) {
+            pose.translate(0.0f, (float) (box.minY - 0.03), 0.0f);
+            pose.mulPose(Axis.XP.rotationDegrees(90.0f));
+        }
+    }
+}

@@ -20,6 +20,15 @@ public abstract class DcModule {
     private int key = -1;
     private final List<Setting> settings = new ArrayList<>();
 
+    // перетаскиваемое окно HUD
+    public boolean movable;
+    public int hudX = -1;
+    public int hudY = -1;
+    public int lastW = 100;
+    public int lastH = 30;
+    public int lastX = -1;
+    public int lastY = -1;
+
     protected DcModule(String id, String name, String description, Category category, boolean defaultEnabled) {
         this.id = id;
         this.name = name;
@@ -35,6 +44,32 @@ public abstract class DcModule {
 
     public List<Setting> settings() {
         return settings;
+    }
+
+    /** Положение окна HUD: своё, если игрок его перетащил, иначе по умолчанию. Запоминает размеры для редактора. */
+    protected int[] place(int sw, int sh, int w, int h, int defX, int defY) {
+        int x = hudX >= 0 ? hudX : defX;
+        int y = hudY >= 0 ? hudY : defY;
+        x = Math.max(0, Math.min(Math.max(0, sw - w), x));
+        y = Math.max(0, Math.min(Math.max(0, sh - h), y));
+        lastX = x;
+        lastY = y;
+        lastW = w;
+        lastH = h;
+        return new int[]{x, y};
+    }
+
+    /** Нажатие назначенной клавиши включает/выключает модуль (false у модулей с собственной логикой клавиши). */
+    public boolean togglesOnKey() {
+        return true;
+    }
+
+    /** Дополнительная кнопка на странице настроек (null - нет). */
+    public String actionLabel() {
+        return null;
+    }
+
+    public void action() {
     }
 
     public boolean isEnabled() {

@@ -79,6 +79,28 @@ public final class MacroManager {
         }
     }
 
+    public static JsonArray toJson() {
+        JsonArray arr = new JsonArray();
+        for (Macro m : MACROS) {
+            JsonObject o = new JsonObject();
+            o.addProperty("text", m.text);
+            o.addProperty("key", m.key);
+            arr.add(o);
+        }
+        return arr;
+    }
+
+    public static void fromJson(JsonArray arr) {
+        MACROS.clear();
+        for (JsonElement e : arr) {
+            JsonObject o = e.getAsJsonObject();
+            Macro m = new Macro();
+            m.text = o.has("text") ? o.get("text").getAsString() : "";
+            m.key = o.has("key") ? o.get("key").getAsInt() : -1;
+            MACROS.add(m);
+        }
+    }
+
     private static Path file() {
         return FabricLoader.getInstance().getConfigDir().resolve("darkcare_macros.json");
     }

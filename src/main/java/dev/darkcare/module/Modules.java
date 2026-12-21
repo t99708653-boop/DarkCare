@@ -40,6 +40,10 @@ public final class Modules {
     public static ScoreboardMod SCOREBOARD;
     public static TabMod TAB;
     public static ChatAnim CHAT_ANIM;
+    public static DynamicIsland DYNAMIC_ISLAND;
+    public static Cosmetics COSMETICS;
+    public static ClickPearl CLICK_PEARL;
+    public static ItemPhysics ITEM_PHYSICS;
 
     private Modules() {
     }

@@ -11,6 +11,9 @@ public final class KeyNames {
         if (key < 0) {
             return "None";
         }
+        if (key >= 1000) {
+            return key == 1002 ? "СКМ" : "Mouse" + (key - 999);
+        }
         if ((key >= GLFW.GLFW_KEY_A && key <= GLFW.GLFW_KEY_Z) || (key >= GLFW.GLFW_KEY_0 && key <= GLFW.GLFW_KEY_9)) {
             return String.valueOf((char) key);
         }

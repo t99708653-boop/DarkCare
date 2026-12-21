@@ -53,6 +53,10 @@ public final class ModuleManager {
         Modules.SCOREBOARD = reg(new ScoreboardMod());
         Modules.TAB = reg(new TabMod());
         Modules.CHAT_ANIM = reg(new ChatAnim());
+        Modules.DYNAMIC_ISLAND = reg(new DynamicIsland());
+        Modules.COSMETICS = reg(new Cosmetics());
+        Modules.CLICK_PEARL = reg(new ClickPearl());
+        Modules.ITEM_PHYSICS = reg(new ItemPhysics());
         Modules.THEME = reg(new GuiTheme());
     }
 
@@ -90,7 +94,7 @@ public final class ModuleManager {
         KeyPoller.beginTick();
         boolean canAct = mc.screen == null;
         for (DcModule m : MODULES) {
-            if (m.key() >= 0 && KeyPoller.edge(m.key()) && canAct) {
+            if (m.key() >= 0 && m.togglesOnKey() && KeyPoller.edge(m.key()) && canAct) {
                 m.toggle();
             }
         }
