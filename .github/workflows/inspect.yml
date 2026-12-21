@@ -12,13 +12,7 @@ jobs:
       - run: chmod +x gradlew && ./gradlew build --no-daemon -q
       - name: javap
         run: |
-          MC=$(find ~/.gradle /home/runner -name "*.jar" -path "*loom-cache*" -size +20M 2>/dev/null | head -20)
-          echo "$MC"
-          for J in $MC; do
-            if unzip -l "$J" 2>/dev/null | grep -q "net/minecraft/client/multiplayer/ClientLevel.class"; then
-              if javap -p -cp "$J" net.minecraft.client.gui.Gui 2>/dev/null | grep -q renderHotbar\\|renderItemHotbar; then MCJAR=$J; fi
-            fi
-          done
+          MCJAR=$(find /home/runner/work -name "minecraft-merged-*.jar" -path "*loom-cache*" | head -1)
           echo "MCJAR=$MCJAR"
           unzip -l "$MCJAR" | awk '{print $4}' | grep -iE "fog/|Fog|WorldClock|ClockManager|Weather" | head -60
           for C in net.minecraft.client.multiplayer.ClientLevel net.minecraft.world.level.Level net.minecraft.client.gui.Gui net.minecraft.client.gui.components.PlayerTabOverlay net.minecraft.world.entity.player.Inventory net.minecraft.client.gui.components.ChatComponent; do

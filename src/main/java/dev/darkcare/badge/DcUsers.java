@@ -1,0 +1,101 @@
+package dev.darkcare.badge;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.darkcare.DarkCare;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Значок DarkCare и донат-статусы.
+ * Список игроков с клиентом и донатеров берётся из файла users.json в репозитории проекта
+ * (только чтение, раз в 10 минут). Ваш собственный ник отмечается всегда.
+ */
+public final class DcUsers {
+    private static final String URL = "https://raw.githubusercontent.com/t99708653-boop/DarkCare/main/users.json";
+    private static volatile Set<String> users = Set.of();
+    private static volatile Map<String, String> donors = Map.of();
+    private static volatile long lastFetch;
+    private static volatile boolean fetching;
+
+    private DcUsers() {
+    }
+
+    public static void tick() {
+        long now = System.currentTimeMillis();
+        if (!fetching && now - lastFetch > 600_000L) {
+            lastFetch = now;
+            fetching = true;
+            Thread t = new Thread(DcUsers::fetch, "DarkCare-users");
+            t.setDaemon(true);
+            t.start();
+        }
+    }
+
+    private static void fetch() {
+        try {
+            HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
+            HttpRequest req = HttpRequest.newBuilder(URI.create(URL)).timeout(Duration.ofSeconds(10))
+                    .header("User-Agent", "DarkCare").GET().build();
+            HttpResponse<String> resp = client.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() == 200) {
+                JsonObject root = JsonParser.parseString(resp.body()).getAsJsonObject();
+                Set<String> u = new HashSet<>();
+                if (root.has("users")) {
+                    for (JsonElement e : root.getAsJsonArray("users")) {
+                        u.add(e.getAsString().toLowerCase(Locale.ROOT));
+                    }
+                }
+                Map<String, String> d = new HashMap<>();
+                if (root.has("donors")) {
+                    for (var e : root.getAsJsonObject("donors").entrySet()) {
+                        d.put(e.getKey().toLowerCase(Locale.ROOT), e.getValue().getAsString());
+                    }
+                }
+                users = u;
+                donors = d;
+            }
+        } catch (Exception e) {
+            DarkCare.LOGGER.debug("Список пользователей DarkCare недоступен: {}", e.toString());
+        } finally {
+            fetching = false;
+        }
+    }
+
+    public static boolean isDcUser(String name) {
+        if (name == null) {
+            return false;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.getUser() != null && name.equalsIgnoreCase(mc.getUser().getName())) {
+            return true;
+        }
+        return users.contains(name.toLowerCase(Locale.ROOT)) || donors.containsKey(name.toLowerCase(Locale.ROOT));
+    }
+
+    public static String donor(String name) {
+        return name == null ? null : donors.get(name.toLowerCase(Locale.ROOT));
+    }
+
+    /** Значок "DC": D белая, C фиолетовая. */
+    public static MutableComponent badge() {
+        return Component.literal("D").withColor(0xFFFFFF).append(Component.literal("C").withColor(0xA855F7));
+    }
+
+    public static MutableComponent donorTag(String text) {
+        return Component.literal(text).withColor(0xFFC857);
+    }
+}
