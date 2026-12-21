@@ -10,10 +10,10 @@ import dev.darkcare.util.FpsMeter;
 import dev.darkcare.util.ParticleFx;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
-import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ParticleStatus;
 
 import java.util.HashSet;
 import java.util.List;
