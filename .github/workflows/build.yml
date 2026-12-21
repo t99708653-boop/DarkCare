@@ -46,7 +46,12 @@ jobs:
             LOADER=$(curl -fsS https://meta.fabricmc.net/v2/versions/loader | python3 -c "import sys,json; print([x['version'] for x in json.load(sys.stdin) if x['stable']][0])")
             echo "Fabric API: $FAPI, Loader: $LOADER"
             ARGS="-Pfabric_version=$FAPI -Ploader_version=$LOADER"
-            if [ "$MC" = "26.3" ]; then ARGS="$ARGS -Ploom_version=1.17"; fi
+            if [ "$MC" = "26.3" ]; then
+              curl -fsS https://maven.fabricmc.net/net/fabricmc/fabric-loom/maven-metadata.xml | grep -o '<version>[^<]*</version>' | sed 's/<[^>]*>//g' | tail -15 | tr '\n' ' '
+              LOOM=$(curl -fsS https://maven.fabricmc.net/net/fabricmc/fabric-loom/maven-metadata.xml | grep -o '<version>[^<]*</version>' | sed 's/<[^>]*>//g' | grep -v SNAPSHOT | sort -V | tail -1)
+              echo "Loom: $LOOM"
+              ARGS="$ARGS -Ploom_version=$LOOM"
+            fi
             echo "args=$ARGS" >> "$GITHUB_OUTPUT"
           fi
 

@@ -7,6 +7,7 @@ def mc = (findProperty('mc') ?: '1.21.11').toString()
 def vp = new Properties()
 file("versions/${mc}.properties").withInputStream { vp.load(it) }
 def overlays = vp.getProperty('overlays', '').split(',').findAll { it }
+def excluded = vp.getProperty('exclude', '').split(',').findAll { it }
 def mergedJava = layout.buildDirectory.dir('merged/java')
 def mergedRes = layout.buildDirectory.dir('merged/resources')
 
@@ -30,6 +31,7 @@ def mergeJava = tasks.register('mergeJava', Sync) {
     into mergedJava
     from('src/main/java')
     overlays.each { ov -> from("versions/${ov}/java") }
+    excluded.each { ex -> exclude ex }
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
 }
 def mergeRes = tasks.register('mergeRes', Sync) {

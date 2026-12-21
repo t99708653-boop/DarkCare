@@ -7,6 +7,7 @@ import dev.darkcare.module.impl.GuiTheme;
 import dev.darkcare.util.Draw;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 

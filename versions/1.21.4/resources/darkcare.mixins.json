@@ -1,0 +1,20 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dev.darkcare.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": [
+    "MinecraftAccessor",
+    "ParticleEngineMixin",
+    "GameRendererMixin",
+    "LevelMixin",
+    "ClientLevelMixin",
+    "PlayerNameMixin",
+    "TabOverlayMixin",
+    "AvatarRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
