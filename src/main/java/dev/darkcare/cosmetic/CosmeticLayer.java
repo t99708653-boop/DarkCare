@@ -105,7 +105,7 @@ public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerMo
         if (!(e instanceof AbstractClientPlayer pl)) {
             return;
         }
-        Set<String> set = Cosmetics.forPlayer(pl.getGameProfile().name());
+        Set<String> set = Cosmetics.forPlayer(pl.getName().getString());
         if (set.isEmpty()) {
             return;
         }

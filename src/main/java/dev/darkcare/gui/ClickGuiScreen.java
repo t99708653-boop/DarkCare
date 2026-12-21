@@ -20,10 +20,6 @@ import dev.darkcare.waypoint.WaypointManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import org.lwjgl.glfw.GLFW;
@@ -41,7 +37,7 @@ import java.util.function.Supplier;
  * карточки функций с круглыми переключателями, страница настроек у каждой функции,
  * вкладки "Макросы" и "Аккаунты". Все прокручивается (колесо или перетаскивание пальцем).
  */
-public final class ClickGuiScreen extends Screen {
+public final class ClickGuiScreen extends DcScreen {
     private static final int SIDEBAR = 86;
     private static final int HEADER = 28;
 
@@ -277,12 +273,12 @@ public final class ClickGuiScreen extends Screen {
 
         g.fill(0, 0, this.width, this.height, ((int) (GuiTheme.dimAlpha() * e) << 24));
 
-        g.pose().pushMatrix();
+        Compat.pushPose(g);
         float mx0 = this.width / 2f;
         float my0 = this.height / 2f;
-        g.pose().translate(mx0, my0);
-        g.pose().scale(scale, scale);
-        g.pose().translate(-mx0, -my0);
+        Compat.translate(g, mx0, my0);
+        Compat.scale(g, scale, scale);
+        Compat.translate(g, -mx0, -my0);
 
         rrect(g, wx - 1, wy - 1, ww + 2, wh + 2, 7, 0x30FFFFFF);
         rrect(g, wx, wy, ww, wh, 6, BG);
@@ -305,7 +301,7 @@ public final class ClickGuiScreen extends Screen {
             int barY = cy + (trackH - barH) * scroll / maxScroll;
             g.fill(wx + ww - 5, barY, wx + ww - 3, barY + barH, al(0x66FFFFFF));
         }
-        g.pose().popMatrix();
+        Compat.popPose(g);
     }
 
     private int pitch() {
@@ -1178,13 +1174,13 @@ public final class ClickGuiScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    protected boolean dcClick(double ex, double ey, int ebtn) {
         if (System.currentTimeMillis() - openedAt < 260 && GuiTheme.animated()) {
             return true;
         }
-        double mx = event.x();
-        double my = event.y();
-        int btn = event.button();
+        double mx = ex;
+        double my = ey;
+        int btn = ebtn;
         if (bindTarget != null) {
             // во время назначения клавиши: средняя и боковые кнопки мыши тоже подходят
             if (btn >= 2) {
@@ -1243,9 +1239,9 @@ public final class ClickGuiScreen extends Screen {
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
+    protected boolean dcRelease(double ex, double ey, int ebtn) {
         if (pressed != null && !pressedDrag) {
-            pressed.click(event.x(), event.y(), pressButton);
+            pressed.click(ex, ey, pressButton);
         }
         pressed = null;
         dragging = null;
@@ -1255,12 +1251,12 @@ public final class ClickGuiScreen extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+    protected boolean dcDrag(double ex, double ey, int ebtn, double dx, double dy) {
         if (dragging != null) {
-            dragging.drag(event.x());
+            dragging.drag(ex);
             return true;
         }
-        if (Math.abs(event.y() - pressY) > 4 || pressedDrag) {
+        if (Math.abs(ey - pressY) > 4 || pressedDrag) {
             pressedDrag = true;
             scroll = Math.max(0, Math.min(maxScroll, scroll - (int) dy));
         }
@@ -1274,8 +1270,8 @@ public final class ClickGuiScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(KeyEvent event) {
-        int key = event.key();
+    protected boolean dcKey(int ekey) {
+        int key = ekey;
         if (bindTarget != null) {
             if (key != GLFW.GLFW_KEY_ESCAPE) {
                 bindTarget.accept(key == GLFW.GLFW_KEY_BACKSPACE || key == GLFW.GLFW_KEY_DELETE ? -1 : key);
@@ -1300,15 +1296,15 @@ public final class ClickGuiScreen extends Screen {
             onClose();
             return true;
         }
-        return super.keyPressed(event);
+        return false;
     }
 
     @Override
-    public boolean charTyped(CharacterEvent event) {
+    protected boolean dcChar(int ecp) {
         if (focus == null) {
-            return super.charTyped(event);
+            return false;
         }
-        int cp = event.codepoint();
+        int cp = ecp;
         String v = focus.get().get();
         boolean ok = switch (focus.mode()) {
             case 1 -> cp < 128 && (Character.isLetterOrDigit(cp) || cp == '_');

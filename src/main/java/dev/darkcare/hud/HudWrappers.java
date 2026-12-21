@@ -123,14 +123,14 @@ public final class HudWrappers {
         float s = (float) m.scale.get();
         float w = mc.getWindow().getGuiScaledWidth();
         float h = mc.getWindow().getGuiScaledHeight();
-        g.pose().pushMatrix();
-        g.pose().translate(w, h / 2f + (float) m.offsetY.get());
-        g.pose().scale(s, s);
-        g.pose().translate(-w, -h / 2f);
+        Compat.pushPose(g);
+        Compat.translate(g, w, h / 2f + (float) m.offsetY.get());
+        Compat.scale(g, s, s);
+        Compat.translate(g, -w, -h / 2f);
         try {
             safe(prev, g, dt);
         } finally {
-            g.pose().popMatrix();
+            Compat.popPose(g);
         }
     }
 
@@ -156,14 +156,14 @@ public final class HudWrappers {
         float zoom = (style == 1 || style == 2) ? 0.85f + 0.15f * e : 1f;
         float s = (float) m.scale.get() * zoom;
         float w = mc.getWindow().getGuiScaledWidth();
-        g.pose().pushMatrix();
-        g.pose().translate(w / 2f, (float) m.offsetY.get() + slide);
-        g.pose().scale(s, s);
-        g.pose().translate(-w / 2f, 0);
+        Compat.pushPose(g);
+        Compat.translate(g, w / 2f, (float) m.offsetY.get() + slide);
+        Compat.scale(g, s, s);
+        Compat.translate(g, -w / 2f, 0);
         try {
             safe(prev, g, dt);
         } finally {
-            g.pose().popMatrix();
+            Compat.popPose(g);
         }
     }
 
@@ -190,12 +190,12 @@ public final class HudWrappers {
             case 2 -> dx = 70 * (1 - e);
             default -> dy = 10 * (1 - e);
         }
-        g.pose().pushMatrix();
-        g.pose().translate(dx, dy);
+        Compat.pushPose(g);
+        Compat.translate(g, dx, dy);
         try {
             safe(prev, g, dt);
         } finally {
-            g.pose().popMatrix();
+            Compat.popPose(g);
         }
     }
 }

@@ -1,0 +1,81 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'maven-publish'
+}
+
+def mc = (findProperty('mc') ?: '1.21.11').toString()
+def vp = new Properties()
+file("versions/${mc}.properties").withInputStream { vp.load(it) }
+def overlays = vp.getProperty('overlays', '').split(',').findAll { it }
+def mergedJava = layout.buildDirectory.dir('merged/java')
+def mergedRes = layout.buildDirectory.dir('merged/resources')
+
+version = "${project.mod_version}-mc${mc}"
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+loom {
+    mods {
+        "darkcare" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+// Общий код + папки versions/<имя>/ накладываются сверху (последняя перекрывает предыдущие).
+def mergeJava = tasks.register('mergeJava', Sync) {
+    into mergedJava
+    from('src/main/java')
+    overlays.each { ov -> from("versions/${ov}/java") }
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+}
+def mergeRes = tasks.register('mergeRes', Sync) {
+    into mergedRes
+    from('src/main/resources')
+    overlays.each { ov -> from("versions/${ov}/resources") }
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+}
+sourceSets.main.java.srcDirs = [mergedJava]
+sourceSets.main.resources.srcDirs = [mergedRes]
+tasks.named('compileJava') { dependsOn mergeJava }
+tasks.named('processResources') { dependsOn mergeRes }
+
+processResources {
+    inputs.property "version", project.version
+    inputs.property "mc_dep", vp.getProperty('mc_dep')
+    inputs.property "java_dep", vp.getProperty('java_dep')
+    filteringCharset "UTF-8"
+
+    filesMatching("fabric.mod.json") {
+        expand "version": inputs.properties.version,
+                "mc_dep": inputs.properties.mc_dep,
+                "java_dep": inputs.properties.java_dep
+    }
+}
+
+def javaRelease = vp.getProperty('java_release').toInteger()
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = javaRelease
+    it.options.encoding = "UTF-8"
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.toVersion(javaRelease)
+    targetCompatibility = JavaVersion.toVersion(javaRelease)
+}
+
+jar {
+    from("LICENSE") {
+        rename { "${it}_${project.base.archivesName.get()}" }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${vp.getProperty('minecraft_version')}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+}

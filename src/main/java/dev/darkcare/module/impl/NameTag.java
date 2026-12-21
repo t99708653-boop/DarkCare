@@ -25,7 +25,7 @@ public final class NameTag extends DcModule {
         if (m == null || !m.isEnabled()) {
             return null;
         }
-        String name = p.getGameProfile().name();
+        String name = p.getName().getString();
         MutableComponent out = Component.empty();
         boolean any = false;
         if (m.badge.get() && DcUsers.isDcUser(name)) {
