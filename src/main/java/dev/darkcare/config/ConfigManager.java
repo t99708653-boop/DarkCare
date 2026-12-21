@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.darkcare.DarkCare;
+import dev.darkcare.macro.MacroManager;
 import dev.darkcare.module.DcModule;
 import dev.darkcare.module.ModuleManager;
 import dev.darkcare.setting.Setting;
@@ -15,7 +16,7 @@ import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Сохранение и загрузка состояния модулей в config/darkcare.json. */
+/** Сохранение и загрузка состояния модулей в config/darkcare.json (макросы лежат в darkcare_macros.json). */
 public final class ConfigManager {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static boolean dirty;
@@ -41,6 +42,7 @@ public final class ConfigManager {
     }
 
     public static void load() {
+        MacroManager.load();
         Path p = path();
         if (!Files.exists(p)) {
             return;
@@ -58,6 +60,9 @@ public final class ConfigManager {
                 JsonObject o = mods.getAsJsonObject(m.id);
                 if (o.has("enabled")) {
                     m.loadEnabled(o.get("enabled").getAsBoolean());
+                }
+                if (o.has("key")) {
+                    m.loadKey(o.get("key").getAsInt());
                 }
                 if (o.has("settings")) {
                     JsonObject s = o.getAsJsonObject("settings");
@@ -80,11 +85,13 @@ public final class ConfigManager {
 
     public static void save() {
         dirty = false;
+        MacroManager.save();
         JsonObject root = new JsonObject();
         JsonObject mods = new JsonObject();
         for (DcModule m : ModuleManager.all()) {
             JsonObject o = new JsonObject();
             o.addProperty("enabled", m.isEnabled());
+            o.addProperty("key", m.key());
             JsonObject s = new JsonObject();
             for (Setting st : m.settings()) {
                 s.add(st.id, st.save());

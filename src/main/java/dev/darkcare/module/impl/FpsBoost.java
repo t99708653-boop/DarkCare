@@ -8,6 +8,8 @@ import dev.darkcare.setting.ModeSetting;
 import dev.darkcare.setting.NumberSetting;
 import dev.darkcare.util.FpsMeter;
 import dev.darkcare.util.ParticleFx;
+import net.minecraft.client.CloudStatus;
+import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
@@ -36,6 +38,15 @@ public final class FpsBoost extends DcModule {
     private static final String[] TORCH = {"flame", "small_flame", "lava"};
     private static final String[] EXPLOSION = {"explosion", "explosion_emitter", "poof"};
 
+    public final ModeSetting preset = add(new ModeSetting("preset", "Пресет",
+            List.of("Свой", "Лёгкий", "Сильный", "Максимум (слабые телефоны)"), 2));
+    public final NumberSetting renderDist = add(new NumberSetting("render_dist", "Дальность прорисовки (чанки)", 8, 2, 32, 1));
+    public final NumberSetting simDist = add(new NumberSetting("sim_dist", "Дальность симуляции (чанки)", 6, 5, 32, 1));
+    public final BoolSetting fastGraphics = add(new BoolSetting("fast_graphics", "Быстрая графика", true));
+    public final BoolSetting noClouds = add(new BoolSetting("no_clouds", "Без облаков", true));
+    public final BoolSetting noAo = add(new BoolSetting("no_ao", "Без плавного освещения", true));
+    public final BoolSetting noBob = add(new BoolSetting("no_bob", "Без покачивания камеры", false));
+    public final NumberSetting entityScale = add(new NumberSetting("entity_scale", "Дальность сущностей (x)", 0.6, 0.5, 1.0, 0.1));
     public final ModeSetting particleMode = add(new ModeSetting("particle_mode", "Частицы игры",
             List.of("Не менять", "Уменьшенные", "Минимальные"), 1));
     public final BoolSetting blockSmoke = add(new BoolSetting("block_smoke", "Дым", true));
@@ -61,9 +72,17 @@ public final class FpsBoost extends DcModule {
 
     private int ticks;
     private boolean applied;
+    private String appliedSig = "";
     private ParticleStatus origParticles;
     private boolean origShadows;
     private int origBlend;
+    private int origRender;
+    private int origSim;
+    private GraphicsStatus origGraphics;
+    private CloudStatus origClouds;
+    private boolean origAo;
+    private boolean origBob;
+    private double origEntity;
 
     public FpsBoost() {
         super("fps_boost", "FPS Boost",
@@ -101,28 +120,29 @@ public final class FpsBoost extends DcModule {
 
     private void rebuild() {
         Set<String> set = new HashSet<>();
-        if (blockSmoke.get()) {
+        boolean all = preset.index() != 0;
+        if (all || blockSmoke.get()) {
             set.addAll(List.of(SMOKE));
         }
-        if (blockWeather.get()) {
+        if (all || blockWeather.get()) {
             set.addAll(List.of(WEATHER));
         }
-        if (blockAmbient.get()) {
+        if (all || blockAmbient.get()) {
             set.addAll(List.of(AMBIENT));
         }
-        if (blockEffects.get()) {
+        if (all || blockEffects.get()) {
             set.addAll(List.of(EFFECTS));
         }
-        if (blockWater.get()) {
+        if (preset.index() >= 2 || blockWater.get()) {
             set.addAll(List.of(WATER));
         }
-        if (blockDrips.get()) {
+        if (all || blockDrips.get()) {
             set.addAll(List.of(DRIPS));
         }
-        if (blockTorch.get()) {
+        if (preset.index() >= 2 || blockTorch.get()) {
             set.addAll(List.of(TORCH));
         }
-        if (blockExplosion.get()) {
+        if (preset.index() >= 2 || blockExplosion.get()) {
             set.addAll(List.of(EXPLOSION));
         }
         blocked = set;
@@ -131,7 +151,7 @@ public final class FpsBoost extends DcModule {
     /** Нужно ли миксину отключить рендер осадков. */
     public static boolean weatherDisabled() {
         FpsBoost m = Modules.FPS_BOOST;
-        return m != null && m.isEnabled() && m.noWeather.get();
+        return m != null && m.isEnabled() && (m.noWeather.get() || m.preset.index() != 0);
     }
 
     // ---------------------------------------------------------------- жизненный цикл
@@ -146,8 +166,20 @@ public final class FpsBoost extends DcModule {
         }
         int fps = FpsMeter.get();
         boolean low = adaptive.get() && fps > 0 && fps < adaptiveFps.getInt();
-        budget = (int) (maxPerTick.getInt() * (low ? 0.4 : 1.0));
-        double dist = maxDistance.get() * (low ? 0.5 : 1.0);
+        int baseBudget = switch (preset.index()) {
+            case 1 -> 80;
+            case 2 -> 40;
+            case 3 -> 15;
+            default -> maxPerTick.getInt();
+        };
+        double baseDist = switch (preset.index()) {
+            case 1 -> 20;
+            case 2 -> 14;
+            case 3 -> 8;
+            default -> maxDistance.get();
+        };
+        budget = (int) (baseBudget * (low ? 0.4 : 1.0));
+        double dist = baseDist * (low ? 0.5 : 1.0);
         maxDist2 = dist * dist;
     }
 
@@ -159,11 +191,26 @@ public final class FpsBoost extends DcModule {
             o.particles().set(origParticles);
             o.entityShadows().set(origShadows);
             o.biomeBlendRadius().set(origBlend);
+            o.renderDistance().set(origRender);
+            o.simulationDistance().set(origSim);
+            o.graphicsMode().set(origGraphics);
+            o.cloudStatus().set(origClouds);
+            o.ambientOcclusion().set(origAo);
+            o.bobView().set(origBob);
+            o.entityDistanceScaling().set(origEntity);
         }
         applied = false;
+        appliedSig = "";
         blocked = Set.of();
     }
 
+    private String signature() {
+        return preset.index() + "|" + renderDist.getInt() + "|" + simDist.getInt() + "|" + fastGraphics.get()
+                + "|" + noClouds.get() + "|" + noAo.get() + "|" + noBob.get() + "|" + entityScale.get()
+                + "|" + particleMode.index() + "|" + noShadows.get() + "|" + lowBlend.get();
+    }
+
+    /** Применяем ванильные настройки только при изменении пресета/настроек, чтобы не бороться с игроком. */
     private void applyOptions(Minecraft mc) {
         Options o = mc.options;
         if (o == null) {
@@ -173,23 +220,64 @@ public final class FpsBoost extends DcModule {
             origParticles = o.particles().get();
             origShadows = o.entityShadows().get();
             origBlend = o.biomeBlendRadius().get();
+            origRender = o.renderDistance().get();
+            origSim = o.simulationDistance().get();
+            origGraphics = o.graphicsMode().get();
+            origClouds = o.cloudStatus().get();
+            origAo = o.ambientOcclusion().get();
+            origBob = o.bobView().get();
+            origEntity = o.entityDistanceScaling().get();
             applied = true;
+            appliedSig = "";
         }
-        ParticleStatus wantParticles = switch (particleMode.index()) {
-            case 1 -> ParticleStatus.DECREASED;
-            case 2 -> ParticleStatus.MINIMAL;
-            default -> origParticles;
+        String sig = signature();
+        if (sig.equals(appliedSig)) {
+            return;
+        }
+        appliedSig = sig;
+
+        int p = preset.index();
+        int rd = switch (p) {
+            case 1 -> 10;
+            case 2 -> 6;
+            case 3 -> 4;
+            default -> renderDist.getInt();
         };
-        if (o.particles().get() != wantParticles) {
-            o.particles().set(wantParticles);
-        }
-        boolean wantShadows = noShadows.get() ? false : origShadows;
-        if (o.entityShadows().get() != wantShadows) {
-            o.entityShadows().set(wantShadows);
-        }
-        int wantBlend = lowBlend.get() ? Math.min(origBlend, 1) : origBlend;
-        if (o.biomeBlendRadius().get() != wantBlend) {
-            o.biomeBlendRadius().set(wantBlend);
-        }
+        int sd = switch (p) {
+            case 1 -> 8;
+            case 2 -> 5;
+            case 3 -> 5;
+            default -> simDist.getInt();
+        };
+        boolean fast = p != 0 || fastGraphics.get();
+        boolean clouds = p != 0 || noClouds.get();
+        boolean ao = p != 0 || noAo.get();
+        boolean bob = p >= 2 || noBob.get();
+        double ent = switch (p) {
+            case 1 -> 0.8;
+            case 2 -> 0.6;
+            case 3 -> 0.5;
+            default -> entityScale.get();
+        };
+        ParticleStatus particles = switch (p) {
+            case 1 -> ParticleStatus.DECREASED;
+            case 2, 3 -> ParticleStatus.MINIMAL;
+            default -> switch (particleMode.index()) {
+                case 1 -> ParticleStatus.DECREASED;
+                case 2 -> ParticleStatus.MINIMAL;
+                default -> origParticles;
+            };
+        };
+        // Игрок не должен получить дальность хуже, чем выбрал, только если он сам её уменьшил ещё сильнее.
+        o.renderDistance().set(Math.min(origRender, rd));
+        o.simulationDistance().set(Math.min(origSim, Math.max(5, sd)));
+        o.graphicsMode().set(fast ? GraphicsStatus.FAST : origGraphics);
+        o.cloudStatus().set(clouds ? CloudStatus.OFF : origClouds);
+        o.ambientOcclusion().set(ao ? false : origAo);
+        o.bobView().set(bob ? false : origBob);
+        o.entityDistanceScaling().set(Math.min(origEntity, ent));
+        o.particles().set(particles);
+        o.entityShadows().set(p != 0 || noShadows.get() ? false : origShadows);
+        o.biomeBlendRadius().set(p != 0 || lowBlend.get() ? Math.min(origBlend, p >= 2 ? 0 : 1) : origBlend);
     }
 }

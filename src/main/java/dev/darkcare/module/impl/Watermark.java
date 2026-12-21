@@ -25,7 +25,7 @@ public final class Watermark extends DcModule {
         int x = 4;
         int y = 4;
         g.fill(x, y, x + w, y + 14, 0xB0101018);
-        g.fill(x, y, x + 2, y + 14, 0xFF8B5CF6);
+        g.fill(x, y, x + 2, y + 14, GuiTheme.accent());
         g.drawString(font, brand, x + 6, y + 3, 0xFFB794F6);
         if (!tail.isEmpty()) {
             g.drawString(font, tail, x + 6 + font.width(brand), y + 3, 0xFFC8C8DC);

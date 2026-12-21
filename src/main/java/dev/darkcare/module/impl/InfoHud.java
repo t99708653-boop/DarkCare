@@ -59,7 +59,7 @@ public final class InfoHud extends DcModule {
         int x = 4;
         int y = 22;
         g.fill(x, y, x + width + 10, y + lines.size() * 10 + 4, 0xB0101018);
-        g.fill(x, y, x + 2, y + lines.size() * 10 + 4, 0xFF8B5CF6);
+        g.fill(x, y, x + 2, y + lines.size() * 10 + 4, GuiTheme.accent());
         int ty = y + 3;
         for (String s : lines) {
             g.drawString(font, s, x + 6, ty, 0xFFD8D8EC);

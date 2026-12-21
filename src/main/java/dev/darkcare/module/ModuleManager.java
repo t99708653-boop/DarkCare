@@ -2,16 +2,21 @@ package dev.darkcare.module;
 
 import dev.darkcare.DarkCare;
 import dev.darkcare.config.ConfigManager;
+import dev.darkcare.macro.MacroManager;
+import dev.darkcare.module.impl.ArmorHud;
 import dev.darkcare.module.impl.CritEffects;
 import dev.darkcare.module.impl.FovChanger;
 import dev.darkcare.module.impl.FpsBoost;
 import dev.darkcare.module.impl.GroundItems;
+import dev.darkcare.module.impl.GuiTheme;
 import dev.darkcare.module.impl.InfoHud;
 import dev.darkcare.module.impl.KillEffects;
 import dev.darkcare.module.impl.ModuleList;
 import dev.darkcare.module.impl.NoHurtCam;
+import dev.darkcare.module.impl.PotionsHud;
 import dev.darkcare.module.impl.Watermark;
 import dev.darkcare.module.impl.Zoom;
+import dev.darkcare.util.KeyPoller;
 import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
@@ -35,6 +40,9 @@ public final class ModuleManager {
         Modules.WATERMARK = reg(new Watermark());
         Modules.MODULE_LIST = reg(new ModuleList());
         Modules.INFO_HUD = reg(new InfoHud());
+        Modules.ARMOR_HUD = reg(new ArmorHud());
+        Modules.POTIONS_HUD = reg(new PotionsHud());
+        Modules.THEME = reg(new GuiTheme());
     }
 
     private static <T extends DcModule> T reg(T module) {
@@ -66,6 +74,21 @@ public final class ModuleManager {
         } catch (Throwable t) {
             DarkCare.LOGGER.error("Ошибка FovController", t);
         }
+
+        // Клавиши модулей и макросы работают только когда нет открытого экрана (меню, чат, инвентарь).
+        KeyPoller.beginTick();
+        boolean canAct = mc.screen == null;
+        for (DcModule m : MODULES) {
+            if (m.key() >= 0 && KeyPoller.edge(m.key()) && canAct) {
+                m.toggle();
+            }
+        }
+        try {
+            MacroManager.tick(mc);
+        } catch (Throwable t) {
+            DarkCare.LOGGER.error("Ошибка макросов", t);
+        }
+
         for (DcModule m : MODULES) {
             if (!m.isEnabled()) {
                 continue;

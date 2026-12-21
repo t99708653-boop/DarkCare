@@ -34,7 +34,7 @@ public final class ModuleList extends DcModule {
             int w = font.width(m.name);
             int x = screenW - w - 8;
             g.fill(x - 3, y, screenW - 2, y + 11, 0x9A101018);
-            g.fill(screenW - 4, y, screenW - 2, y + 11, 0xFF8B5CF6);
+            g.fill(screenW - 4, y, screenW - 2, y + 11, GuiTheme.accent());
             g.drawString(font, m.name, x, y + 2, 0xFFD8D8EC);
             y += 11;
         }

@@ -1,14 +1,20 @@
 package dev.darkcare.gui;
 
+import dev.darkcare.Compat;
 import dev.darkcare.account.AccountManager;
 import dev.darkcare.config.ConfigManager;
+import dev.darkcare.macro.Macro;
+import dev.darkcare.macro.MacroManager;
 import dev.darkcare.module.Category;
 import dev.darkcare.module.DcModule;
 import dev.darkcare.module.ModuleManager;
+import dev.darkcare.module.Modules;
+import dev.darkcare.module.impl.GuiTheme;
 import dev.darkcare.setting.BoolSetting;
 import dev.darkcare.setting.ModeSetting;
 import dev.darkcare.setting.NumberSetting;
 import dev.darkcare.setting.Setting;
+import dev.darkcare.util.KeyNames;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -17,108 +23,124 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
- * ClickGUI DarkCare.
- * ЛКМ по модулю - включить/выключить, ПКМ - развернуть настройки. Заголовок панели:
- * ЛКМ-перетаскивание, ПКМ - свернуть. Колесо мыши прокручивает панель под курсором.
- * Закрытие: Esc или повторное нажатие клавиши 0.
+ * Окно DarkCare: небольшое окно по центру с плавным появлением, боковое меню разделов,
+ * карточки функций с круглыми переключателями, страница настроек у каждой функции,
+ * вкладки "Макросы" и "Аккаунты". Все прокручивается (колесо или перетаскивание пальцем).
  */
 public final class ClickGuiScreen extends Screen {
-    private static final int PW = 138;
-    private static final int HEADER = 16;
-    private static final int ROW = 13;
-    private static final int GAP = 8;
+    private static final int SIDEBAR = 86;
+    private static final int HEADER = 28;
 
-    private static final int COL_BG = 0xE6101018;
-    private static final int COL_HEADER = 0xF01A1A2E;
-    private static final int COL_ACCENT = 0xFF8B5CF6;
-    private static final int COL_ROW = 0xC0181824;
-    private static final int COL_ROW_HOVER = 0xC8262640;
-    private static final int COL_ROW_ON = 0xC83A2A66;
-    private static final int COL_SUB = 0xC00E0E16;
-    private static final int COL_SUB_HOVER = 0xC81A1A2A;
-    private static final int COL_TEXT = 0xFFE6E6F0;
-    private static final int COL_DIM = 0xFF9A9AB0;
-    private static final int COL_GOOD = 0xFF7CE0A0;
-    private static final int COL_BAD = 0xFFE07C7C;
+    private static final int BG = 0xF20E0E12;
+    private static final int SIDE_BG = 0xF2121217;
+    private static final int CARD = 0xFF17171D;
+    private static final int CARD_HOVER = 0xFF1E1E26;
+    private static final int OFF_TRACK = 0xFF34343E;
+    private static final int OFF_KNOB = 0xFF8A8A96;
+    private static final int TEXT = 0xFFF0F0F5;
+    private static final int DIM = 0xFF8A8A96;
+    private static final int GOOD = 0xFF7CE0A0;
+    private static final int BAD = 0xFFE07C7C;
 
-    private static final Map<String, PanelState> STATES = new HashMap<>();
-    private static final Set<DcModule> EXPANDED = new HashSet<>();
+    private enum Kind { MODULES, MACROS, ACCOUNTS }
 
-    private static final class PanelState {
+    private record Tab(String title, Category category, Kind kind) {
+    }
+
+    private static final List<Tab> TABS = new ArrayList<>();
+
+    static {
+        for (Category c : Category.values()) {
+            TABS.add(new Tab(c.title, c, Kind.MODULES));
+        }
+        TABS.add(new Tab("Макросы", null, Kind.MACROS));
+        TABS.add(new Tab("Аккаунты", null, Kind.ACCOUNTS));
+    }
+
+    // состояние сохраняется между открытиями
+    private static int selectedTab;
+    private static DcModule openModule;
+    private static String search = "";
+
+    private static String status = "";
+    private static int statusColor = DIM;
+    private static String nickInput = "";
+
+    private final Map<Object, Float> anims = new HashMap<>();
+    private long openedAt;
+    private float alpha = 1f;
+    private int scroll;
+    private int maxScroll;
+
+    // геометрия окна
+    private int wx;
+    private int wy;
+    private int ww;
+    private int wh;
+    private int cx;
+    private int cy;
+    private int cw;
+    private int ch;
+
+    private List<El> els = new ArrayList<>();
+    private El pressed;
+    private boolean pressedDrag;
+    private double pressX;
+    private double pressY;
+    private int pressButton;
+    private El dragging;
+
+    private TextRef focus;
+    private Consumer<Integer> bindTarget;
+
+    private record TextRef(Supplier<String> get, Consumer<String> set, int max, boolean nick) {
+    }
+
+    private abstract static class El {
         int x;
         int y;
-        boolean collapsed;
-        int scroll;
-    }
+        int w;
+        int h;
 
-    private interface RowDraw {
-        void draw(GuiGraphics g, int x, int y, int w, boolean hover);
-    }
+        abstract void draw(GuiGraphics g, int mx, int my);
 
-    private static final class Row {
-        final int h;
-        final RowDraw draw;
-        Runnable left;
-        Runnable right;
-        NumberSetting slider;
-        String tip;
+        /** Клик (отпускание без перетаскивания). */
+        boolean click(double mx, double my, int btn) {
+            return false;
+        }
 
-        Row(int h, RowDraw draw) {
-            this.h = h;
-            this.draw = draw;
+        /** Слайдер: true, если элемент забирает перетаскивание. */
+        boolean press(double mx, double my, int btn) {
+            return false;
+        }
+
+        void drag(double mx) {
+        }
+
+        boolean inside(double mx, double my) {
+            return mx >= x && mx < x + w && my >= y && my < y + h;
         }
     }
-
-    private record Rect(int x1, int y1, int x2, int y2) {
-        boolean contains(double mx, double my) {
-            return mx >= x1 && mx < x2 && my >= y1 && my < y2;
-        }
-    }
-
-    private record Hit(Rect rect, Row row) {
-    }
-
-    private record PanelArea(Rect header, Rect body, PanelState state) {
-    }
-
-    private final List<Hit> hits = new ArrayList<>();
-    private final List<PanelArea> areas = new ArrayList<>();
-
-    private PanelState draggingPanel;
-    private int dragDx;
-    private int dragDy;
-    private Hit sliderHit;
-
-    private boolean inputFocused;
-    private final StringBuilder input = new StringBuilder();
-    private String status = "";
-    private boolean statusGood = true;
-    private String hoverTip;
 
     public ClickGuiScreen() {
         super(Component.literal("DarkCare"));
     }
 
-    private static Font font() {
-        return Minecraft.getInstance().font;
-    }
-
-    private static String fit(String s, int maxW) {
-        Font f = font();
-        if (f.width(s) <= maxW) {
-            return s;
-        }
-        return f.plainSubstrByWidth(s, Math.max(1, maxW - f.width(".."))) + "..";
+    @Override
+    protected void init() {
+        openedAt = System.currentTimeMillis();
     }
 
     @Override
@@ -132,334 +154,844 @@ public final class ClickGuiScreen extends Screen {
         super.onClose();
     }
 
+    // ------------------------------------------------------------------ утилиты рисования
+
+    private int al(int argb) {
+        int a = (int) ((argb >>> 24) * alpha);
+        return (Math.max(a, 5) << 24) | (argb & 0xFFFFFF);
+    }
+
+    private static int mix(int a, int b, float t) {
+        int ar = a >> 16 & 255;
+        int ag = a >> 8 & 255;
+        int ab = a & 255;
+        int r = (int) (ar + ((b >> 16 & 255) - ar) * t);
+        int gg = (int) (ag + ((b >> 8 & 255) - ag) * t);
+        int bb = (int) (ab + ((b & 255) - ab) * t);
+        return 0xFF000000 | r << 16 | gg << 8 | bb;
+    }
+
+    private float anim(Object key, float target) {
+        float v = anims.getOrDefault(key, target);
+        v += (target - v) * 0.3f;
+        if (Math.abs(target - v) < 0.01f) {
+            v = target;
+        }
+        anims.put(key, v);
+        return v;
+    }
+
+    /** Скруглённый прямоугольник. */
+    private void rrect(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
+        r = Math.min(r, Math.min(w, h) / 2);
+        int c = al(color);
+        if (r <= 0) {
+            g.fill(x, y, x + w, y + h, c);
+            return;
+        }
+        g.fill(x, y + r, x + w, y + h - r, c);
+        for (int i = 0; i < r; i++) {
+            double d = r - i - 0.5;
+            int inset = (int) Math.round(r - Math.sqrt(Math.max(0, r * r - d * d)));
+            g.fill(x + inset, y + i, x + w - inset, y + i + 1, c);
+            g.fill(x + inset, y + h - i - 1, x + w - inset, y + h - i, c);
+        }
+    }
+
+    private void text(GuiGraphics g, String s, int x, int y, int color) {
+        g.drawString(this.font, s, x, y, al(color));
+    }
+
+    private void textRight(GuiGraphics g, String s, int right, int y, int color) {
+        g.drawString(this.font, s, right - this.font.width(s), y, al(color));
+    }
+
+    private String fit(String s, int maxW) {
+        Font f = this.font;
+        if (f.width(s) <= maxW) {
+            return s;
+        }
+        while (s.length() > 1 && f.width(s + "…") > maxW) {
+            s = s.substring(0, s.length() - 1);
+        }
+        return s + "…";
+    }
+
+    /** Круглый переключатель в стиле RealVisuals. */
+    private void pill(GuiGraphics g, Object key, int x, int y, boolean on) {
+        float t = anim(key, on ? 1f : 0f);
+        int track = mix(OFF_TRACK, GuiTheme.accent(), t);
+        rrect(g, x, y, 24, 12, 6, track);
+        int knob = mix(OFF_KNOB, 0xFFFFFFFF, t);
+        int kx = x + 2 + Math.round(12 * t);
+        rrect(g, kx, y + 2, 8, 8, 4, knob);
+    }
+
+    private void button(GuiGraphics g, int x, int y, int w, int h, String label, boolean hover, boolean accent) {
+        int bg = accent ? mix(GuiTheme.accent(), 0xFF000000, hover ? 0.05f : 0.2f) : hover ? CARD_HOVER : CARD;
+        rrect(g, x, y, w, h, 4, bg);
+        int tw = this.font.width(label);
+        text(g, label, x + (w - tw) / 2, y + (h - 8) / 2, accent ? 0xFFFFFFFF : TEXT);
+    }
+
+    private void field(GuiGraphics g, int x, int y, int w, int h, String value, String placeholder, boolean focused) {
+        rrect(g, x, y, w, h, 4, focused ? 0xFF22222C : CARD);
+        if (focused) {
+            g.fill(x + 3, y + h - 2, x + w - 3, y + h - 1, al(GuiTheme.accent()));
+        }
+        String shown = value;
+        int maxW = w - 12;
+        while (this.font.width(shown + "_") > maxW && shown.length() > 0) {
+            shown = shown.substring(1);
+        }
+        if (value.isEmpty() && !focused) {
+            text(g, placeholder, x + 6, y + (h - 8) / 2, DIM);
+        } else {
+            boolean caret = focused && (System.currentTimeMillis() / 450) % 2 == 0;
+            text(g, shown + (caret ? "_" : ""), x + 6, y + (h - 8) / 2, TEXT);
+        }
+    }
+
     // ------------------------------------------------------------------ отрисовка
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        g.fill(0, 0, this.width, this.height, 0x70000000);
-        hits.clear();
-        areas.clear();
-        hoverTip = null;
+        float t = GuiTheme.animated() ? Math.min(1f, (System.currentTimeMillis() - openedAt) / 260f) : 1f;
+        float e = 1f - (1f - t) * (1f - t) * (1f - t);
+        alpha = e;
+        float scale = 0.82f + 0.18f * e;
 
-        int index = 0;
-        for (Category c : Category.values()) {
-            drawPanel(g, mouseX, mouseY, c.title, c.name(), index++, moduleRows(c));
-        }
-        drawPanel(g, mouseX, mouseY, "Аккаунты", "ACCOUNTS", index, accountRows());
+        ww = Math.min(this.width - 10, 430);
+        wh = Math.min(this.height - 10, 262);
+        wx = (this.width - ww) / 2;
+        wy = (this.height - wh) / 2;
+        cx = wx + SIDEBAR + 10;
+        cy = wy + HEADER + 2;
+        cw = ww - SIDEBAR - 20;
+        ch = wh - HEADER - 8;
 
-        Font f = font();
-        String hint = hoverTip != null ? hoverTip
-                : "ЛКМ - вкл/выкл   ПКМ - настройки   Колесо - прокрутка   0 / Esc - закрыть";
-        int tw = f.width(hint);
-        int tx = (this.width - tw) / 2;
-        int ty = this.height - 16;
-        g.fill(tx - 6, ty - 3, tx + tw + 6, ty + 11, 0xC0101018);
-        g.drawString(f, hint, tx, ty, hoverTip != null ? COL_TEXT : COL_DIM);
-    }
+        g.fill(0, 0, this.width, this.height, ((int) (0x78 * e) << 24));
 
-    private void drawPanel(GuiGraphics g, int mx, int my, String title, String key, int index, List<Row> rows) {
-        int perRow = Math.max(1, (this.width - 10) / (PW + GAP));
-        PanelState st = STATES.computeIfAbsent(key, k -> {
-            PanelState s = new PanelState();
-            s.x = 10 + (index % perRow) * (PW + GAP);
-            s.y = 10 + (index / perRow) * 40;
-            return s;
-        });
-        st.x = Math.max(0, Math.min(this.width - PW, st.x));
-        st.y = Math.max(0, Math.min(this.height - HEADER, st.y));
+        g.pose().pushMatrix();
+        float mx0 = this.width / 2f;
+        float my0 = this.height / 2f;
+        g.pose().translate(mx0, my0);
+        g.pose().scale(scale, scale);
+        g.pose().translate(-mx0, -my0);
 
-        Font f = font();
-        Rect header = new Rect(st.x, st.y, st.x + PW, st.y + HEADER);
-        g.fill(header.x1(), header.y1(), header.x2(), header.y2(), COL_HEADER);
-        g.fill(header.x1(), header.y2() - 1, header.x2(), header.y2(), COL_ACCENT);
-        g.drawString(f, title, st.x + 6, st.y + 4, COL_TEXT);
-        g.drawString(f, st.collapsed ? "+" : "-", st.x + PW - 10, st.y + 4, COL_DIM);
+        rrect(g, wx - 1, wy - 1, ww + 2, wh + 2, 7, 0x30FFFFFF);
+        rrect(g, wx, wy, ww, wh, 6, BG);
+        drawSidebar(g, mouseX, mouseY);
+        drawHeader(g, mouseX, mouseY);
 
-        int top = st.y + HEADER;
-        if (st.collapsed) {
-            areas.add(new PanelArea(header, new Rect(st.x, top, st.x + PW, top), st));
-            return;
-        }
-
-        int total = 0;
-        for (Row r : rows) {
-            total += r.h;
-        }
-        int maxH = Math.max(40, this.height - top - 24);
-        int visible = Math.min(total, maxH);
-        st.scroll = Math.max(0, Math.min(Math.max(0, total - visible), st.scroll));
-
-        Rect body = new Rect(st.x, top, st.x + PW, top + visible);
-        areas.add(new PanelArea(header, body, st));
-        g.fill(body.x1(), body.y1(), body.x2(), body.y2(), COL_BG);
-
-        g.enableScissor(body.x1(), body.y1(), body.x2(), body.y2());
-        int yy = top - st.scroll;
-        for (Row r : rows) {
-            int y1 = yy;
-            int y2 = yy + r.h;
-            if (y2 > body.y1() && y1 < body.y2()) {
-                Rect visibleRect = new Rect(st.x, Math.max(y1, body.y1()), st.x + PW, Math.min(y2, body.y2()));
-                boolean hover = visibleRect.contains(mx, my);
-                r.draw.draw(g, st.x, y1, PW, hover);
-                hits.add(new Hit(visibleRect, r));
-                if (hover && r.tip != null) {
-                    hoverTip = r.tip;
-                }
+        buildElements();
+        g.enableScissor(cx - 2, cy, cx + cw + 2, cy + ch);
+        for (El el : els) {
+            if (el.y + el.h >= cy && el.y <= cy + ch) {
+                el.draw(g, mouseX, mouseY);
             }
-            yy = y2;
         }
         g.disableScissor();
 
-        if (total > visible) {
-            int barH = Math.max(12, visible * visible / total);
-            int barY = body.y1() + (int) ((double) st.scroll / (total - visible) * (visible - barH));
-            g.fill(body.x2() - 2, barY, body.x2(), barY + barH, COL_ACCENT);
+        // полоса прокрутки
+        if (maxScroll > 0) {
+            int trackH = ch;
+            int barH = Math.max(14, trackH * ch / (ch + maxScroll));
+            int barY = cy + (trackH - barH) * scroll / maxScroll;
+            g.fill(wx + ww - 5, barY, wx + ww - 3, barY + barH, al(0x66FFFFFF));
         }
+        g.pose().popMatrix();
     }
 
-    // ------------------------------------------------------------------ строки модулей
+    private void drawSidebar(GuiGraphics g, int mx, int my) {
+        rrect(g, wx, wy, SIDEBAR, wh, 6, SIDE_BG);
+        g.fill(wx + SIDEBAR - 6, wy, wx + SIDEBAR, wy + wh, al(SIDE_BG));
+        g.fill(wx + SIDEBAR, wy + 4, wx + SIDEBAR + 1, wy + wh - 4, al(0xFF22222A));
 
-    private List<Row> moduleRows(Category category) {
-        List<Row> rows = new ArrayList<>();
-        for (DcModule m : ModuleManager.byCategory(category)) {
-            boolean hasSettings = !m.settings().isEmpty();
-            Row row = new Row(ROW, (g, x, y, w, hover) -> {
-                boolean on = m.isEnabled();
-                g.fill(x, y, x + w, y + ROW, on ? COL_ROW_ON : hover ? COL_ROW_HOVER : COL_ROW);
-                g.fill(x, y, x + 2, y + ROW, on ? COL_ACCENT : 0xFF2A2A40);
-                g.drawString(font(), fit(m.name, w - 24), x + 7, y + 3, on ? 0xFFFFFFFF : COL_TEXT);
-                if (hasSettings) {
-                    g.drawString(font(), EXPANDED.contains(m) ? "v" : ">", x + w - 11, y + 3, COL_DIM);
-                }
-            });
-            row.left = m::toggle;
-            row.right = () -> {
-                if (hasSettings && !EXPANDED.remove(m)) {
-                    EXPANDED.add(m);
-                }
+        rrect(g, wx + 10, wy + 9, 12, 12, 3, GuiTheme.accent());
+        text(g, "DarkCare", wx + 27, wy + 11, TEXT);
+
+        int y = wy + 32;
+        for (int i = 0; i < TABS.size(); i++) {
+            Tab tab = TABS.get(i);
+            boolean sel = i == selectedTab && search.isEmpty();
+            boolean hover = mx >= wx + 6 && mx < wx + SIDEBAR - 6 && my >= y && my < y + 20;
+            float a = anim("tab" + i, sel ? 1f : 0f);
+            if (a > 0.02f) {
+                rrect(g, wx + 6, y, SIDEBAR - 12, 20, 10, mix(0xFF121217, GuiTheme.accent(), a));
+            } else if (hover) {
+                rrect(g, wx + 6, y, SIDEBAR - 12, 20, 10, CARD_HOVER);
+            }
+            rrect(g, wx + 14, y + 7, 6, 6, 2, sel ? 0xFFFFFFFF : DIM);
+            text(g, fit(tab.title(), SIDEBAR - 40), wx + 26, y + 6, sel ? 0xFFFFFFFF : 0xFFB8B8C4);
+            y += 23;
+        }
+
+        // профиль внизу
+        int py = wy + wh - 30;
+        g.fill(wx + 8, py - 3, wx + SIDEBAR - 8, py - 2, al(0xFF22222A));
+        String nick = AccountManager.current();
+        rrect(g, wx + 9, py + 2, 18, 18, 9, GuiTheme.accent());
+        String letter = nick.isEmpty() ? "?" : nick.substring(0, 1).toUpperCase(Locale.ROOT);
+        text(g, letter, wx + 18 - this.font.width(letter) / 2, py + 7, 0xFFFFFFFF);
+        text(g, fit(nick, SIDEBAR - 42), wx + 32, py + 3, TEXT);
+        text(g, "Аккаунт", wx + 32, py + 13, DIM);
+    }
+
+    private void drawHeader(GuiGraphics g, int mx, int my) {
+        String title = !search.isEmpty() ? "Поиск" : openModule != null ? openModule.name : TABS.get(selectedTab).title();
+        text(g, title, wx + SIDEBAR + 12, wy + 10, TEXT);
+        g.fill(wx + SIDEBAR + 1, wy + HEADER, wx + ww - 4, wy + HEADER + 1, al(0xFF22222A));
+
+        int sw = Math.min(110, cw - 80);
+        int sx = wx + ww - 30 - sw;
+        field(g, sx, wy + 6, sw, 16, search, "Поиск", focus != null && focus.get() == SEARCH.get());
+
+        boolean hover = mx >= wx + ww - 22 && mx < wx + ww - 6 && my >= wy + 6 && my < wy + 22;
+        rrect(g, wx + ww - 22, wy + 6, 16, 16, 8, hover ? 0xFF5A2A2A : CARD);
+        text(g, "x", wx + ww - 17, wy + 10, TEXT);
+    }
+
+    private static final TextRef SEARCH = new TextRef(() -> search, v -> search = v, 20, false);
+
+    // ------------------------------------------------------------------ элементы страницы
+
+    private void buildElements() {
+        List<El> out = new ArrayList<>();
+        int top = cy + 4 - scroll;
+        int bottom;
+        if (!search.isEmpty()) {
+            bottom = buildModules(out, searchResults(), top);
+        } else if (openModule != null) {
+            bottom = buildSettings(out, openModule, top);
+        } else {
+            Tab tab = TABS.get(selectedTab);
+            bottom = switch (tab.kind()) {
+                case MODULES -> buildModules(out, ModuleManager.byCategory(tab.category()), top);
+                case MACROS -> buildMacros(out, top);
+                case ACCOUNTS -> buildAccounts(out, top);
             };
-            row.tip = m.description + (hasSettings ? "  (ПКМ - настройки)" : "");
-            rows.add(row);
+        }
+        int total = bottom - top + 8;
+        maxScroll = Math.max(0, total - ch + 4);
+        scroll = Math.max(0, Math.min(maxScroll, scroll));
+        els = out;
+    }
 
-            if (hasSettings && EXPANDED.contains(m)) {
-                for (Setting s : m.settings()) {
-                    rows.add(settingRow(s));
-                }
+    private List<DcModule> searchResults() {
+        String q = search.toLowerCase(Locale.ROOT);
+        List<DcModule> out = new ArrayList<>();
+        for (DcModule m : ModuleManager.all()) {
+            if (m.name.toLowerCase(Locale.ROOT).contains(q) || m.description.toLowerCase(Locale.ROOT).contains(q)) {
+                out.add(m);
             }
         }
-        return rows;
+        return out;
     }
 
-    private Row settingRow(Setting s) {
-        if (s instanceof BoolSetting b) {
-            Row r = new Row(ROW, (g, x, y, w, hover) -> {
-                g.fill(x, y, x + w, y + ROW, hover ? COL_SUB_HOVER : COL_SUB);
-                g.drawString(font(), fit(b.name, w - 34), x + 9, y + 3, COL_TEXT);
-                g.drawString(font(), b.get() ? "ВКЛ" : "ВЫКЛ", x + w - 26, y + 3, b.get() ? COL_GOOD : COL_BAD);
-            });
-            r.left = b::toggle;
-            return r;
+    private int buildModules(List<El> out, List<DcModule> mods, int top) {
+        int gap = 8;
+        int colW = (cw - gap) / 2;
+        int rowH = 42;
+        int y = top;
+        for (int i = 0; i < mods.size(); i++) {
+            DcModule m = mods.get(i);
+            El el = new ModuleCard(m);
+            el.x = cx + (i % 2) * (colW + gap);
+            el.y = top + (i / 2) * (rowH + gap);
+            el.w = colW;
+            el.h = rowH;
+            out.add(el);
+            y = el.y + rowH;
         }
-        if (s instanceof ModeSetting mo) {
-            Row r = new Row(ROW, (g, x, y, w, hover) -> {
-                g.fill(x, y, x + w, y + ROW, hover ? COL_SUB_HOVER : COL_SUB);
-                String value = mo.get();
-                int vw = font().width(value);
-                g.drawString(font(), fit(mo.name, w - vw - 20), x + 9, y + 3, COL_TEXT);
-                g.drawString(font(), value, x + w - vw - 6, y + 3, 0xFFB794F6);
-            });
-            r.left = mo::next;
-            r.right = mo::prev;
-            r.tip = "ЛКМ - следующий вариант, ПКМ - предыдущий";
-            return r;
+        if (mods.isEmpty()) {
+            El el = new El() {
+                @Override
+                void draw(GuiGraphics g, int mx, int my) {
+                    text(g, "Ничего не найдено", x, y, DIM);
+                }
+            };
+            el.x = cx;
+            el.y = top + 6;
+            el.w = cw;
+            el.h = 12;
+            out.add(el);
+            y = el.y + 12;
         }
-        NumberSetting n = (NumberSetting) s;
-        Row r = new Row(ROW, (g, x, y, w, hover) -> {
-            g.fill(x, y, x + w, y + ROW, hover ? COL_SUB_HOVER : COL_SUB);
-            int filled = (int) Math.round((w - 8) * n.fraction());
-            g.fill(x + 4, y + ROW - 3, x + w - 4, y + ROW - 1, 0xFF2A2A40);
-            g.fill(x + 4, y + ROW - 3, x + 4 + filled, y + ROW - 1, COL_ACCENT);
-            String value = n.display();
-            int vw = font().width(value);
-            g.drawString(font(), fit(n.name, w - vw - 20), x + 9, y + 2, COL_TEXT);
-            g.drawString(font(), value, x + w - vw - 6, y + 2, 0xFFB794F6);
-        });
-        r.slider = n;
-        r.tip = "Потяните ползунок мышью";
-        return r;
+        return y;
     }
 
-    // ------------------------------------------------------------------ аккаунты
+    private final class ModuleCard extends El {
+        final DcModule m;
 
-    private List<Row> accountRows() {
-        List<Row> rows = new ArrayList<>();
+        ModuleCard(DcModule m) {
+            this.m = m;
+        }
 
-        Row current = new Row(ROW, (g, x, y, w, hover) -> {
-            g.fill(x, y, x + w, y + ROW, COL_ROW);
-            g.drawString(font(), fit("Сейчас: " + AccountManager.current(), w - 12), x + 7, y + 3, COL_GOOD);
-        });
-        current.tip = "Новый аккаунт применяется при следующем подключении к серверу";
-        rows.add(current);
+        private boolean onPill(double mx, double my) {
+            return mx >= x + w - 36 && mx < x + w - 2 && my >= y + 2 && my < y + 24;
+        }
 
-        Row orig = new Row(ROW, (g, x, y, w, hover) -> {
-            g.fill(x, y, x + w, y + ROW, hover ? COL_ROW_HOVER : COL_ROW);
-            g.drawString(font(), fit("Исходный: " + AccountManager.originalName(), w - 12), x + 7, y + 3, COL_DIM);
-        });
-        orig.left = () -> setStatus(AccountManager.restoreOriginal(), "Исходный аккаунт восстановлен");
-        orig.tip = "ЛКМ - вернуть аккаунт, с которым запущена игра";
-        rows.add(orig);
+        private boolean onBind(double mx, double my) {
+            return !onPill(mx, my) && mx >= x + w - 36 - 52 && mx < x + w - 36 && my >= y + 2 && my < y + 24;
+        }
+
+        @Override
+        void draw(GuiGraphics g, int mx, int my) {
+            boolean hover = inside(mx, my) && my >= cy && my < cy + ch;
+            rrect(g, x, y, w, h, 6, hover ? CARD_HOVER : CARD);
+            text(g, fit(m.name, w - 100), x + 9, y + 8, TEXT);
+            boolean listening = bindTarget != null && bindKeyOwner == m;
+            String bind = listening ? "..." : m.key() < 0 ? "None" : KeyNames.name(m.key());
+            textRight(g, bind, x + w - 36, y + 9, listening ? GuiTheme.accent() : DIM);
+            pill(g, m, x + w - 32, y + 8, m.isEnabled());
+            List<FormattedCharSequence> lines = font.split(Component.literal(m.description), w - 18);
+            for (int i = 0; i < Math.min(2, lines.size()); i++) {
+                g.drawString(font, lines.get(i), x + 9, y + 22 + i * 10, al(DIM));
+            }
+        }
+
+        @Override
+        boolean click(double mx, double my, int btn) {
+            if (onPill(mx, my)) {
+                m.toggle();
+            } else if (onBind(mx, my)) {
+                listenBind(m, v -> m.setKey(v));
+            } else if (btn == 1) {
+                m.toggle();
+            } else {
+                openModule = m;
+                scroll = 0;
+            }
+            return true;
+        }
+    }
+
+    private DcModule bindKeyOwner;
+
+    private void listenBind(DcModule owner, Consumer<Integer> setter) {
+        bindKeyOwner = owner;
+        bindTarget = setter;
+    }
+
+    // --- страница настроек модуля
+
+    private int buildSettings(List<El> out, DcModule m, int top) {
+        int y = top;
+        El back = new El() {
+            @Override
+            void draw(GuiGraphics g, int mx, int my) {
+                boolean hover = inside(mx, my);
+                button(g, x, y, w, h, "<  Назад", hover, false);
+            }
+
+            @Override
+            boolean click(double mx, double my, int btn) {
+                openModule = null;
+                scroll = 0;
+                return true;
+            }
+        };
+        back.x = cx;
+        back.y = y;
+        back.w = 64;
+        back.h = 18;
+        out.add(back);
+
+        El desc = new El() {
+            @Override
+            void draw(GuiGraphics g, int mx, int my) {
+                List<FormattedCharSequence> lines = font.split(Component.literal(m.description), w - 4);
+                for (int i = 0; i < lines.size(); i++) {
+                    g.drawString(font, lines.get(i), x, y + i * 10, al(DIM));
+                }
+            }
+        };
+        desc.x = cx + 72;
+        desc.y = y + 1;
+        desc.w = cw - 72;
+        desc.h = 18;
+        out.add(desc);
+        y += 26;
+
+        y = addRow(out, y, 26, "Включено", (g, el, mx, my) -> pill(g, m, el.x + el.w - 32, el.y + 7, m.isEnabled()),
+                (mx, my, b) -> m.toggle());
+        y = addRow(out, y, 26, "Клавиша", (g, el, mx, my) -> {
+            boolean listening = bindTarget != null && bindKeyOwner == m;
+            String label = listening ? "нажмите клавишу..." : m.key() < 0 ? "None" : KeyNames.name(m.key());
+            textRight(g, label, el.x + el.w - 8, el.y + 9, listening ? GuiTheme.accent() : TEXT);
+        }, (mx, my, b) -> listenBind(m, m::setKey));
+
+        for (Setting s : m.settings()) {
+            if (s instanceof BoolSetting bs) {
+                y = addRow(out, y, 26, bs.name, (g, el, mx, my) -> pill(g, bs, el.x + el.w - 32, el.y + 7, bs.get()),
+                        (mx, my, b) -> bs.toggle());
+            } else if (s instanceof ModeSetting ms) {
+                y = addRow(out, y, 26, ms.name, (g, el, mx, my) -> {
+                    String v = "<  " + ms.get() + "  >";
+                    textRight(g, fit(v, el.w / 2), el.x + el.w - 8, el.y + 9, GuiTheme.accent());
+                }, (mx, my, b) -> {
+                    if (b == 1) {
+                        ms.prev();
+                    } else {
+                        ms.next();
+                    }
+                });
+            } else if (s instanceof NumberSetting ns) {
+                y = addSlider(out, y, ns);
+            }
+        }
+        return y;
+    }
+
+    private interface RowPaint {
+        void paint(GuiGraphics g, El el, int mx, int my);
+    }
+
+    private interface RowClick {
+        void click(double mx, double my, int btn);
+    }
+
+    private int addRow(List<El> out, int y, int h, String label, RowPaint paint, RowClick click) {
+        El el = new El() {
+            @Override
+            void draw(GuiGraphics g, int mx, int my) {
+                boolean hover = inside(mx, my) && my >= cy && my < cy + ch;
+                rrect(g, x, y, w, h, 5, hover ? CARD_HOVER : CARD);
+                text(g, fit(label, w - 110), x + 9, y + (h - 8) / 2, TEXT);
+                paint.paint(g, this, mx, my);
+            }
+
+            @Override
+            boolean click(double mx, double my, int btn) {
+                click.click(mx, my, btn);
+                return true;
+            }
+        };
+        el.x = cx;
+        el.y = y;
+        el.w = cw;
+        el.h = h;
+        out.add(el);
+        return y + h + 5;
+    }
+
+    private int addSlider(List<El> out, int y, NumberSetting ns) {
+        El el = new El() {
+            private int trackX() {
+                return x + 9;
+            }
+
+            private int trackW() {
+                return w - 18;
+            }
+
+            private void setFrom(double mx) {
+                double f = (mx - trackX()) / trackW();
+                f = Math.max(0, Math.min(1, f));
+                ns.set(ns.min + f * (ns.max - ns.min));
+            }
+
+            @Override
+            void draw(GuiGraphics g, int mx, int my) {
+                rrect(g, x, y, w, h, 5, CARD);
+                text(g, fit(ns.name, w - 60), x + 9, y + 6, TEXT);
+                textRight(g, ns.display(), x + w - 9, y + 6, GuiTheme.accent());
+                float f = (float) anim(ns, (float) ns.fraction());
+                rrect(g, trackX(), y + 21, trackW(), 4, 2, OFF_TRACK);
+                int fw = Math.max(4, Math.round(trackW() * f));
+                rrect(g, trackX(), y + 21, fw, 4, 2, GuiTheme.accent());
+                rrect(g, trackX() + fw - 4, y + 19, 8, 8, 4, 0xFFFFFFFF);
+            }
+
+            @Override
+            boolean press(double mx, double my, int btn) {
+                setFrom(mx);
+                return true;
+            }
+
+            @Override
+            void drag(double mx) {
+                setFrom(mx);
+            }
+        };
+        el.x = cx;
+        el.y = y;
+        el.w = cw;
+        el.h = 32;
+        out.add(el);
+        return y + 37;
+    }
+
+    // --- макросы
+
+    private int buildMacros(List<El> out, int top) {
+        int y = top;
+        El info = new El() {
+            @Override
+            void draw(GuiGraphics g, int mx, int my) {
+                List<FormattedCharSequence> lines = font.split(Component.literal(
+                        "Назначьте клавишу и текст: по нажатию клавиши в игре отправится сообщение. "
+                                + "Если текст начинается с /, это команда."), w);
+                for (int i = 0; i < lines.size(); i++) {
+                    g.drawString(font, lines.get(i), x, y + i * 10, al(DIM));
+                }
+            }
+        };
+        info.x = cx;
+        info.y = y;
+        info.w = cw;
+        info.h = 24;
+        out.add(info);
+        y += 30;
+
+        for (Macro m : new ArrayList<>(MacroManager.all())) {
+            El row = new El() {
+                private boolean onKey(double mx) {
+                    return mx >= x && mx < x + 56;
+                }
+
+                private boolean onDel(double mx) {
+                    return mx >= x + w - 20;
+                }
+
+                @Override
+                void draw(GuiGraphics g, int mx, int my) {
+                    boolean listening = bindTarget != null && bindMacro == m;
+                    String k = listening ? "..." : m.key < 0 ? "None" : KeyNames.name(m.key);
+                    button(g, x, y, 56, h, k, inside(mx, my) && onKey(mx), listening);
+                    TextRef ref = macroRef(m);
+                    field(g, x + 61, y, w - 61 - 25, h, m.text, "Текст или /команда", focus != null && focus.get() == ref.get());
+                    button(g, x + w - 20, y, 20, h, "x", inside(mx, my) && onDel(mx), false);
+                }
+
+                @Override
+                boolean click(double mx, double my, int btn) {
+                    if (onKey(mx)) {
+                        bindMacro = m;
+                        bindKeyOwner = null;
+                        bindTarget = v -> {
+                            m.key = v;
+                            MacroManager.markDirty();
+                        };
+                    } else if (onDel(mx)) {
+                        MacroManager.remove(m);
+                    } else {
+                        focus = macroRef(m);
+                    }
+                    return true;
+                }
+            };
+            row.x = cx;
+            row.y = y;
+            row.w = cw;
+            row.h = 22;
+            out.add(row);
+            y += 27;
+        }
+
+        El add = new El() {
+            @Override
+            void draw(GuiGraphics g, int mx, int my) {
+                boolean full = MacroManager.all().size() >= MacroManager.MAX_MACROS;
+                button(g, x, y, w, h, full ? "Достигнут лимит макросов" : "+  Добавить макрос", inside(mx, my), !full);
+            }
+
+            @Override
+            boolean click(double mx, double my, int btn) {
+                Macro m = MacroManager.add();
+                if (m != null) {
+                    focus = macroRef(m);
+                }
+                return true;
+            }
+        };
+        add.x = cx;
+        add.y = y;
+        add.w = cw;
+        add.h = 22;
+        out.add(add);
+        return y + 22;
+    }
+
+    private Macro bindMacro;
+    private final Map<Macro, TextRef> macroRefs = new HashMap<>();
+
+    private TextRef macroRef(Macro m) {
+        return macroRefs.computeIfAbsent(m, k -> new TextRef(() -> k.text, v -> {
+            k.text = v;
+            MacroManager.markDirty();
+        }, 100, false));
+    }
+
+    // --- аккаунты
+
+    private static final TextRef NICK = new TextRef(() -> nickInput, v -> nickInput = v, 16, true);
+
+    private int buildAccounts(List<El> out, int top) {
+        int y = top;
+
+        El info = new El() {
+            @Override
+            void draw(GuiGraphics g, int mx, int my) {
+                rrect(g, x, y, w, h, 6, CARD);
+                text(g, "Сейчас", x + 9, y + 7, DIM);
+                text(g, AccountManager.current(), x + 9, y + 18, GOOD);
+                text(g, "Исходный", x + w / 2, y + 7, DIM);
+                text(g, AccountManager.originalName(), x + w / 2, y + 18, TEXT);
+                boolean hover = inside(mx, my) && mx >= x + w - 78 && my >= y + 24;
+                button(g, x + w - 82, y + 28, 74, 14, "Вернуть", hover, false);
+            }
+
+            @Override
+            boolean click(double mx, double my, int btn) {
+                if (mx >= x + w - 82 && my >= y + 28) {
+                    afterSwitch(AccountManager.restoreOriginal());
+                }
+                return true;
+            }
+        };
+        info.x = cx;
+        info.y = y;
+        info.w = cw;
+        info.h = 46;
+        out.add(info);
+        y += 51;
+
+        GuiTheme theme = Modules.THEME;
+        if (theme != null) {
+            y = addRow(out, y, 26, "Переподключаться после смены",
+                    (g, el, mx, my) -> pill(g, theme.reconnect, el.x + el.w - 32, el.y + 7, theme.reconnect.get()),
+                    (mx, my, b) -> theme.reconnect.toggle());
+        }
 
         for (String name : new ArrayList<>(AccountManager.accounts())) {
-            Row r = new Row(ROW, (g, x, y, w, hover) -> {
-                boolean active = name.equals(AccountManager.current());
-                g.fill(x, y, x + w, y + ROW, active ? COL_ROW_ON : hover ? COL_SUB_HOVER : COL_SUB);
-                g.drawString(font(), fit(name, w - 14), x + 9, y + 3, active ? 0xFFFFFFFF : COL_TEXT);
-            });
-            r.left = () -> setStatus(AccountManager.switchTo(name), "Аккаунт: " + name);
-            r.right = () -> AccountManager.remove(name);
-            r.tip = "ЛКМ - войти под этим ником, ПКМ - удалить из списка";
-            rows.add(r);
+            El row = new El() {
+                @Override
+                void draw(GuiGraphics g, int mx, int my) {
+                    boolean cur = name.equals(AccountManager.current());
+                    rrect(g, x, y, w, h, 5, CARD);
+                    text(g, fit(name, w - 100), x + 9, y + 7, cur ? GOOD : TEXT);
+                    button(g, x + w - 82, y + 3, 54, 16, cur ? "Активен" : "Войти", inside(mx, my) && mx >= x + w - 82 && mx < x + w - 28, !cur);
+                    button(g, x + w - 24, y + 3, 18, 16, "x", inside(mx, my) && mx >= x + w - 24, false);
+                }
+
+                @Override
+                boolean click(double mx, double my, int btn) {
+                    if (mx >= x + w - 24) {
+                        AccountManager.remove(name);
+                    } else if (mx >= x + w - 82 && !name.equals(AccountManager.current())) {
+                        afterSwitch(AccountManager.switchTo(name));
+                    }
+                    return true;
+                }
+            };
+            row.x = cx;
+            row.y = y;
+            row.w = cw;
+            row.h = 22;
+            out.add(row);
+            y += 27;
         }
 
-        Row field = new Row(ROW + 2, (g, x, y, w, hover) -> {
-            g.fill(x, y, x + w, y + ROW + 2, COL_SUB);
-            g.fill(x + 4, y + 1, x + w - 4, y + ROW + 1, inputFocused ? 0xFF2A2A44 : 0xFF1C1C2C);
-            boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
-            String text = input.length() == 0 && !inputFocused ? "новый ник..." : input + (inputFocused && blink ? "_" : "");
-            g.drawString(font(), text, x + 7, y + 4, input.length() == 0 && !inputFocused ? COL_DIM : COL_TEXT);
-        });
-        field.left = () -> inputFocused = true;
-        field.tip = "Введите ник (3-16 символов) и нажмите Enter";
-        rows.add(field);
+        El add = new El() {
+            @Override
+            void draw(GuiGraphics g, int mx, int my) {
+                field(g, x, y, w - 112, h, nickInput, "новый ник", focus != null && focus.get() == NICK.get());
+                button(g, x + w - 106, y, 106, h, "Добавить и войти", inside(mx, my) && mx >= x + w - 106, true);
+            }
 
-        Row add = new Row(ROW, (g, x, y, w, hover) -> {
-            g.fill(x, y, x + w, y + ROW, hover ? COL_ROW_HOVER : COL_ROW);
-            g.drawString(font(), "+ Добавить и войти", x + 7, y + 3, 0xFFB794F6);
-        });
-        add.left = this::addAccount;
-        rows.add(add);
+            @Override
+            boolean click(double mx, double my, int btn) {
+                if (mx >= x + w - 106) {
+                    afterSwitch(AccountManager.addAndSwitch(nickInput.trim()));
+                    if (statusColor == GOOD) {
+                        nickInput = "";
+                    }
+                } else {
+                    focus = NICK;
+                }
+                return true;
+            }
+        };
+        add.x = cx;
+        add.y = y;
+        add.w = cw;
+        add.h = 22;
+        out.add(add);
+        y += 27;
 
-        if (!status.isEmpty()) {
-            Row st = new Row(ROW, (g, x, y, w, hover) -> {
-                g.fill(x, y, x + w, y + ROW, COL_BG);
-                g.drawString(font(), fit(status, w - 10), x + 6, y + 3, statusGood ? COL_GOOD : COL_BAD);
-            });
-            rows.add(st);
-        }
-        return rows;
+        El st = new El() {
+            @Override
+            void draw(GuiGraphics g, int mx, int my) {
+                if (!status.isEmpty()) {
+                    List<FormattedCharSequence> lines = font.split(Component.literal(status), w);
+                    for (int i = 0; i < lines.size(); i++) {
+                        g.drawString(font, lines.get(i), x, y + i * 10, al(statusColor));
+                    }
+                }
+                String hint = "Работает с офлайн-никами (серверы без лицензии и одиночная игра). "
+                        + "Лицензионный вход Microsoft не поддерживается.";
+                List<FormattedCharSequence> hl = font.split(Component.literal(hint), w);
+                int off = status.isEmpty() ? 0 : 22;
+                for (int i = 0; i < hl.size(); i++) {
+                    g.drawString(font, hl.get(i), x, y + off + i * 10, al(DIM));
+                }
+            }
+        };
+        st.x = cx;
+        st.y = y;
+        st.w = cw;
+        st.h = 50;
+        out.add(st);
+        return y + 50;
     }
 
-    private void addAccount() {
-        String name = input.toString().trim();
-        setStatus(AccountManager.addAndSwitch(name), "Вход под ником " + name);
-        if (statusGood) {
-            input.setLength(0);
-            inputFocused = false;
-        }
-    }
-
-    private void setStatus(String error, String okMessage) {
-        if (error == null) {
-            status = okMessage;
-            statusGood = true;
-        } else {
+    private void afterSwitch(String error) {
+        Minecraft mc = Minecraft.getInstance();
+        if (error != null) {
             status = error;
-            statusGood = false;
+            statusColor = BAD;
+            return;
+        }
+        statusColor = GOOD;
+        status = "Аккаунт: " + AccountManager.current();
+        if (Compat.hasServer(mc)) {
+            GuiTheme theme = Modules.THEME;
+            if (theme == null || theme.reconnect.get()) {
+                try {
+                    status += ". Переподключаюсь...";
+                    Compat.reconnect(mc);
+                } catch (Throwable t) {
+                    status = "Ник сменён, но переподключиться не вышло: зайдите на сервер заново";
+                }
+            } else {
+                status += ". Ник применится при следующем входе на сервер.";
+            }
         }
     }
 
     // ------------------------------------------------------------------ ввод
 
-    @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        double mx = event.x();
-        double my = event.y();
-        int button = event.button();
-
-        for (PanelArea a : areas) {
-            if (a.header().contains(mx, my)) {
-                if (button == 0) {
-                    draggingPanel = a.state();
-                    dragDx = (int) mx - a.state().x;
-                    dragDy = (int) my - a.state().y;
-                } else if (button == 1) {
-                    a.state().collapsed = !a.state().collapsed;
-                }
-                return true;
+    private El hit(double mx, double my) {
+        if (mx < cx - 2 || mx > cx + cw + 2 || my < cy || my > cy + ch) {
+            return null;
+        }
+        for (int i = els.size() - 1; i >= 0; i--) {
+            El el = els.get(i);
+            if (el.inside(mx, my)) {
+                return el;
             }
         }
+        return null;
+    }
 
-        inputFocused = false;
-        for (int i = hits.size() - 1; i >= 0; i--) {
-            Hit h = hits.get(i);
-            if (!h.rect().contains(mx, my)) {
-                continue;
-            }
-            Row r = h.row();
-            if (r.slider != null && button == 0) {
-                sliderHit = h;
-                updateSlider(h, mx);
-                return true;
-            }
-            Runnable action = button == 0 ? r.left : button == 1 ? r.right : null;
-            if (action != null) {
-                action.run();
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (System.currentTimeMillis() - openedAt < 260 && GuiTheme.animated()) {
+            return true;
+        }
+        double mx = event.x();
+        double my = event.y();
+        int btn = event.button();
+        focus = null;
+        bindTarget = null;
+        bindMacro = null;
+        bindKeyOwner = null;
+
+        // крестик
+        if (mx >= wx + ww - 22 && mx < wx + ww - 6 && my >= wy + 6 && my < wy + 22) {
+            onClose();
+            return true;
+        }
+        // поиск
+        int sw = Math.min(110, cw - 80);
+        int sx = wx + ww - 30 - sw;
+        if (mx >= sx && mx < sx + sw && my >= wy + 6 && my < wy + 22) {
+            focus = SEARCH;
+            return true;
+        }
+        // боковое меню
+        if (mx >= wx + 6 && mx < wx + SIDEBAR - 6 && my >= wy + 32) {
+            int i = (int) ((my - (wy + 32)) / 23);
+            if (i >= 0 && i < TABS.size()) {
+                selectedTab = i;
+                openModule = null;
+                search = "";
+                scroll = 0;
             }
             return true;
         }
-        return super.mouseClicked(event, doubleClick);
+        pressed = null;
+        pressedDrag = false;
+        dragging = null;
+        pressX = mx;
+        pressY = my;
+        pressButton = btn;
+        El el = hit(mx, my);
+        if (el != null) {
+            if (el.press(mx, my, btn)) {
+                dragging = el;
+            } else {
+                pressed = el;
+            }
+        } else if (mx >= cx && mx <= cx + cw && my >= cy && my <= cy + ch) {
+            pressed = null;
+        }
+        return true;
     }
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        draggingPanel = null;
-        sliderHit = null;
-        return super.mouseReleased(event);
+        if (pressed != null && !pressedDrag) {
+            pressed.click(event.x(), event.y(), pressButton);
+        }
+        pressed = null;
+        dragging = null;
+        pressedDrag = false;
+        ConfigManager.markDirty();
+        return true;
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (draggingPanel != null) {
-            draggingPanel.x = (int) event.x() - dragDx;
-            draggingPanel.y = (int) event.y() - dragDy;
+        if (dragging != null) {
+            dragging.drag(event.x());
             return true;
         }
-        if (sliderHit != null) {
-            updateSlider(sliderHit, event.x());
-            return true;
+        if (Math.abs(event.y() - pressY) > 4 || pressedDrag) {
+            pressedDrag = true;
+            scroll = Math.max(0, Math.min(maxScroll, scroll - (int) dy));
         }
-        return super.mouseDragged(event, dx, dy);
-    }
-
-    private void updateSlider(Hit h, double mx) {
-        NumberSetting s = h.row().slider;
-        double f = (mx - h.rect().x1()) / (double) (h.rect().x2() - h.rect().x1());
-        f = Math.max(0.0, Math.min(1.0, f));
-        s.set(s.min + f * (s.max - s.min));
+        return true;
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
-        for (PanelArea a : areas) {
-            if (a.body().contains(mx, my) || a.header().contains(mx, my)) {
-                a.state().scroll -= (int) Math.signum(scrollY) * 14;
-                return true;
-            }
-        }
-        return super.mouseScrolled(mx, my, scrollX, scrollY);
+        scroll = Math.max(0, Math.min(maxScroll, scroll - (int) Math.signum(scrollY) * 20));
+        return true;
     }
 
     @Override
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
-        if (inputFocused) {
-            if (key == GLFW.GLFW_KEY_ESCAPE) {
-                inputFocused = false;
-            } else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
-                addAccount();
-            } else if (key == GLFW.GLFW_KEY_BACKSPACE && input.length() > 0) {
-                input.setLength(input.length() - 1);
+        if (bindTarget != null) {
+            if (key != GLFW.GLFW_KEY_ESCAPE) {
+                bindTarget.accept(key == GLFW.GLFW_KEY_BACKSPACE || key == GLFW.GLFW_KEY_DELETE ? -1 : key);
+            }
+            bindTarget = null;
+            bindMacro = null;
+            bindKeyOwner = null;
+            return true;
+        }
+        if (focus != null) {
+            if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+                focus = null;
+            } else if (key == GLFW.GLFW_KEY_BACKSPACE) {
+                String v = focus.get().get();
+                if (!v.isEmpty()) {
+                    focus.set().accept(v.substring(0, v.length() - 1));
+                }
             }
             return true;
         }
@@ -472,12 +1004,17 @@ public final class ClickGuiScreen extends Screen {
 
     @Override
     public boolean charTyped(CharacterEvent event) {
-        if (!inputFocused) {
+        if (focus == null) {
             return super.charTyped(event);
         }
         int cp = event.codepoint();
-        if (cp < 128 && (Character.isLetterOrDigit(cp) || cp == '_') && input.length() < 16) {
-            input.append((char) cp);
+        String v = focus.get().get();
+        boolean ok = focus.nick() ? cp < 128 && (Character.isLetterOrDigit(cp) || cp == '_') : cp >= 32 && cp != 127;
+        if (ok && v.length() < focus.max()) {
+            focus.set().accept(v + new String(Character.toChars(cp)));
+            if (focus == SEARCH) {
+                scroll = 0;
+            }
         }
         return true;
     }

@@ -1,0 +1,34 @@
+package dev.darkcare.module.impl;
+
+import dev.darkcare.module.Category;
+import dev.darkcare.module.DcModule;
+import dev.darkcare.module.Modules;
+import dev.darkcare.setting.BoolSetting;
+import dev.darkcare.setting.ModeSetting;
+
+import java.util.List;
+
+/** Оформление меню и HUD: цвет акцента и анимация окна. */
+public final class GuiTheme extends DcModule {
+    private static final int[] COLORS = {0xFF8B5CF6, 0xFFFF8A1F, 0xFF38BDF8, 0xFF34D399, 0xFFF472B6};
+
+    public final ModeSetting accent = add(new ModeSetting("accent", "Цвет акцента",
+            List.of("Фиолетовый", "Оранжевый", "Голубой", "Зелёный", "Розовый"), 0));
+    public final BoolSetting animation = add(new BoolSetting("animation", "Анимация окна", true));
+
+    public final BoolSetting reconnect = add(new BoolSetting("reconnect", "Переподключаться к серверу после смены ника", true));
+
+    public GuiTheme() {
+        super("gui_theme", "Тема окна", "Цвет акцента и анимация открытия меню DarkCare", Category.INTERFACE, true);
+    }
+
+    public static int accent() {
+        GuiTheme t = Modules.THEME;
+        return t == null || !t.isEnabled() ? COLORS[0] : COLORS[t.accent.index()];
+    }
+
+    public static boolean animated() {
+        GuiTheme t = Modules.THEME;
+        return t == null || !t.isEnabled() || t.animation.get();
+    }
+}

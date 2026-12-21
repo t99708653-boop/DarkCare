@@ -1,13 +1,16 @@
 package dev.darkcare.module;
 
+import dev.darkcare.module.impl.ArmorHud;
 import dev.darkcare.module.impl.CritEffects;
 import dev.darkcare.module.impl.FovChanger;
 import dev.darkcare.module.impl.FpsBoost;
 import dev.darkcare.module.impl.GroundItems;
+import dev.darkcare.module.impl.GuiTheme;
 import dev.darkcare.module.impl.InfoHud;
 import dev.darkcare.module.impl.KillEffects;
 import dev.darkcare.module.impl.ModuleList;
 import dev.darkcare.module.impl.NoHurtCam;
+import dev.darkcare.module.impl.PotionsHud;
 import dev.darkcare.module.impl.Watermark;
 import dev.darkcare.module.impl.Zoom;
 
@@ -23,6 +26,9 @@ public final class Modules {
     public static Watermark WATERMARK;
     public static ModuleList MODULE_LIST;
     public static InfoHud INFO_HUD;
+    public static ArmorHud ARMOR_HUD;
+    public static PotionsHud POTIONS_HUD;
+    public static GuiTheme THEME;
 
     private Modules() {
     }

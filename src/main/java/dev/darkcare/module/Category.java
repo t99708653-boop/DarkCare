@@ -2,9 +2,10 @@ package dev.darkcare.module;
 
 public enum Category {
     OPTIMIZATION("Оптимизация"),
-    EFFECTS("Эффекты"),
+    EFFECTS("Визуал"),
     CAMERA("Камера"),
-    HUD("HUD");
+    HUD("HUD"),
+    INTERFACE("Интерфейс");
 
     public final String title;
 

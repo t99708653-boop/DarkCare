@@ -8,6 +8,10 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -69,5 +73,38 @@ public final class Compat {
                 && !player.isPassenger()
                 && target instanceof LivingEntity
                 && !player.isSprinting();
+    }
+
+    /** Зажата ли клавиша прямо сейчас (по коду GLFW). */
+    public static boolean keyDown(int key) {
+        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), key);
+    }
+
+    /** Отправляет сообщение в чат или команду (если начинается с "/"). */
+    public static void sendChat(Minecraft mc, String text) {
+        if (mc.player == null || mc.player.connection == null) {
+            return;
+        }
+        if (text.startsWith("/")) {
+            mc.player.connection.sendCommand(text.substring(1));
+        } else {
+            mc.player.connection.sendChat(text);
+        }
+    }
+
+    /** Есть ли текущий сервер (мультиплеер), к которому можно переподключиться. */
+    public static boolean hasServer(Minecraft mc) {
+        return mc.getCurrentServer() != null && !mc.isLocalServer();
+    }
+
+    /** Выходит с текущего сервера и сразу заходит на него снова (уже под новым ником). */
+    public static void reconnect(Minecraft mc) {
+        ServerData data = mc.getCurrentServer();
+        if (data == null) {
+            return;
+        }
+        ServerAddress address = ServerAddress.parseString(data.ip);
+        mc.disconnect(new TitleScreen(), false);
+        ConnectScreen.startConnecting(new TitleScreen(), mc, address, data, false, null);
     }
 }

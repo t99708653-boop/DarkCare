@@ -43,5 +43,5 @@ jobs:
           name: DarkCare (latest build)
           body: |
             Автоматическая сборка DarkCare для Minecraft 1.21.11 (Fabric).
-            Скачайте файл `darkcare-1.0.0.jar` ниже и положите его в папку `mods` вместе с Fabric API 0.141.x.
+            Скачайте файл `darkcare-1.1.0.jar` ниже и положите его в папку `mods` вместе с Fabric API 0.141.x.
           files: dist/darkcare-*.jar

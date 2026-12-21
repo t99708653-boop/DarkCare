@@ -17,6 +17,7 @@ public abstract class DcModule {
     public final String description;
     public final Category category;
     private boolean enabled;
+    private int key = -1;
     private final List<Setting> settings = new ArrayList<>();
 
     protected DcModule(String id, String name, String description, Category category, boolean defaultEnabled) {
@@ -40,9 +41,23 @@ public abstract class DcModule {
         return enabled;
     }
 
+    /** Клавиша включения/выключения (-1 = не назначена). */
+    public int key() {
+        return key;
+    }
+
+    public void setKey(int key) {
+        this.key = key;
+        ConfigManager.markDirty();
+    }
+
     /** Установка состояния из конфига: без вызова onEnable/onDisable. */
     public void loadEnabled(boolean value) {
         this.enabled = value;
+    }
+
+    public void loadKey(int value) {
+        this.key = value;
     }
 
     public void setEnabled(boolean value) {
