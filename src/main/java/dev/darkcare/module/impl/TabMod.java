@@ -17,6 +17,11 @@ public final class TabMod extends DcModule {
     public final BoolSetting animation = add(new BoolSetting("animation", "Анимация появления", true));
     public final ModeSetting animStyle = add(new ModeSetting("anim_style", "Стиль анимации", List.of("Сверху", "Масштаб", "Сверху и масштаб"), 2));
 
+    public final ModeSetting style = add(new ModeSetting("style", "Оформление", List.of("Ванильное", "Скруглённое тёмное", "Скруглённое стекло"), 0));
+    public final NumberSetting radius = add(new NumberSetting("radius", "Скругление", 8, 2, 14, 1));
+    public final BoolSetting faces = add(new BoolSetting("faces", "Головы игроков", true));
+    public final BoolSetting ping = add(new BoolSetting("ping", "Пинг числом", true));
+
     public TabMod() {
         super("tab", "Таб", "Список игроков: размер, положение и значок DarkCare", Category.HUD, true);
     }

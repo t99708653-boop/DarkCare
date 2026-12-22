@@ -69,6 +69,7 @@ public class DarkCare implements ClientModInitializer {
                 if (dev.darkcare.module.impl.Friends.blocksAttack(entity)) {
                     return InteractionResult.FAIL;
                 }
+                dev.darkcare.module.impl.AutoSprint.onAttack();
                 try {
                     Modules.KILL_EFFECTS.onAttack(entity);
                     Modules.CRIT_EFFECTS.onAttack(player, entity);

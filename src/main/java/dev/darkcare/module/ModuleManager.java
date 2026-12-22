@@ -53,6 +53,7 @@ public final class ModuleManager {
         Modules.SCOREBOARD = reg(new ScoreboardMod());
         Modules.TAB = reg(new TabMod());
         Modules.CHAT_ANIM = reg(new ChatAnim());
+        Modules.CHAT_MOD = reg(new ChatMod());
         Modules.DYNAMIC_ISLAND = reg(new DynamicIsland());
         Modules.COSMETICS = reg(new Cosmetics());
         Modules.CLICK_PEARL = reg(new ClickPearl());
@@ -65,6 +66,8 @@ public final class ModuleManager {
         Modules.EVENTS = reg(new EventTracker());
         Modules.STRETCH = reg(new StretchScreen());
         Modules.FREECAM = reg(new FreeCam());
+        Modules.FREELOOK = reg(new FreeLook());
+        Modules.FRIEND_TRACKER = reg(new FriendTracker());
         Modules.AUTO_FARM = reg(new AutoFarm());
         Modules.AUTO_FISH = reg(new AutoFish());
         Modules.SHULKER_PEEK = reg(new ShulkerPeek());

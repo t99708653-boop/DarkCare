@@ -40,6 +40,7 @@ public final class Modules {
     public static ScoreboardMod SCOREBOARD;
     public static TabMod TAB;
     public static ChatAnim CHAT_ANIM;
+    public static ChatMod CHAT_MOD;
     public static DynamicIsland DYNAMIC_ISLAND;
     public static Cosmetics COSMETICS;
     public static ClickPearl CLICK_PEARL;
@@ -52,6 +53,8 @@ public final class Modules {
     public static EventTracker EVENTS;
     public static StretchScreen STRETCH;
     public static FreeCam FREECAM;
+    public static FreeLook FREELOOK;
+    public static FriendTracker FRIEND_TRACKER;
     public static AutoFarm AUTO_FARM;
     public static AutoFish AUTO_FISH;
     public static ShulkerPeek SHULKER_PEEK;

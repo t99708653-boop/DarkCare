@@ -145,7 +145,17 @@ public final class HudWrappers {
         g.pose().scale(s, s);
         g.pose().translate(-w, -h / 2f);
         try {
-            safe(prev, g, dt);
+            if (m.style.index() != 0) {
+                try {
+                    CustomHud.scoreboard(g, mc, m);
+                } catch (Throwable t) {
+                    DarkCare.LOGGER.error("Свой скорборд", t);
+                    m.style.set(0);
+                    safe(prev, g, dt);
+                }
+            } else {
+                safe(prev, g, dt);
+            }
         } finally {
             g.pose().popMatrix();
         }
@@ -178,7 +188,17 @@ public final class HudWrappers {
         g.pose().scale(s, s);
         g.pose().translate(-w / 2f, 0);
         try {
-            safe(prev, g, dt);
+            if (m.style.index() != 0) {
+                try {
+                    CustomHud.tab(g, mc, m);
+                } catch (Throwable t) {
+                    DarkCare.LOGGER.error("Свой Tab", t);
+                    m.style.set(0);
+                    safe(prev, g, dt);
+                }
+            } else {
+                safe(prev, g, dt);
+            }
         } finally {
             g.pose().popMatrix();
         }

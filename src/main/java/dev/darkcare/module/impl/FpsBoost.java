@@ -41,7 +41,7 @@ public final class FpsBoost extends DcModule {
     private static final String[] EXPLOSION = {"explosion", "explosion_emitter", "poof"};
 
     public final ModeSetting preset = add(new ModeSetting("preset", "Пресет",
-            List.of("Свой", "Лёгкий", "Сильный", "Максимум (слабые телефоны)"), 2));
+            List.of("Свой", "Лёгкий", "Сильный", "Максимум (слабые телефоны)"), 1));
     public final NumberSetting renderDist = add(new NumberSetting("render_dist", "Дальность прорисовки (чанки)", 8, 2, 32, 1));
     public final NumberSetting simDist = add(new NumberSetting("sim_dist", "Дальность симуляции (чанки)", 6, 5, 32, 1));
     public final BoolSetting noClouds = add(new BoolSetting("no_clouds", "Без облаков", true));
@@ -62,11 +62,16 @@ public final class FpsBoost extends DcModule {
     public final BoolSetting noItemBreak = add(new BoolSetting("no_item_break", "Без частиц поломки/еды предметов", true));
     public final BoolSetting blockPortal = add(new BoolSetting("block_portal", "Портал и зачарование", false));
     public final BoolSetting noFire = add(new BoolSetting("no_fire", "Убрать огонь на экране", true));
-    public final BoolSetting noVsync = add(new BoolSetting("no_vsync", "Выключить вертикальную синхронизацию", true));
-    public final BoolSetting unlimited = add(new BoolSetting("unlimited_fps", "Без лимита FPS", true));
+    public final BoolSetting noVsync = add(new BoolSetting("no_vsync", "Выключить вертикальную синхронизацию", false));
+    public final BoolSetting unlimited = add(new BoolSetting("unlimited_fps", "Без лимита FPS (может греть телефон)", false));
     public final BoolSetting noMipmaps = add(new BoolSetting("no_mipmaps", "Без мипмапов (меньше памяти)", false));
     public final NumberSetting maxDistance = add(new NumberSetting("max_distance", "Дальность частиц (блоки)", 24, 6, 64, 2));
     public final NumberSetting maxPerTick = add(new NumberSetting("max_per_tick", "Лимит частиц за тик", 120, 20, 400, 10));
+    public final BoolSetting cullBehind = add(new BoolSetting("cull_behind", "Не создавать частицы за спиной", true));
+    public final BoolSetting cullEntities = add(new BoolSetting("cull_entities", "Не рисовать далёкие сущности (кроме игроков)", true));
+    public final NumberSetting entityRange = add(new NumberSetting("entity_range", "Дальность сущностей (блоки)", 40, 16, 128, 4));
+    public final BoolSetting cullItems = add(new BoolSetting("cull_items", "Предметы на земле: рисовать только рядом", true));
+    public final NumberSetting itemRange = add(new NumberSetting("item_range", "Дальность предметов (блоки)", 16, 6, 48, 2));
     public final BoolSetting adaptive = add(new BoolSetting("adaptive", "Адаптивный режим по FPS", true));
     public final NumberSetting adaptiveFps = add(new NumberSetting("adaptive_fps", "Порог FPS адаптива", 45, 20, 120, 5));
     public final BoolSetting noWeather = add(new BoolSetting("no_weather", "Не рисовать дождь и снег", true));
@@ -74,6 +79,7 @@ public final class FpsBoost extends DcModule {
     public final BoolSetting lowBlend = add(new BoolSetting("low_blend", "Мин. сглаживание биомов", true));
 
     private static volatile Set<String> blocked = Set.of();
+    private static final java.util.Map<Object, Boolean> DECISIONS = new java.util.concurrent.ConcurrentHashMap<>();
     private static int budget = 120;
     private static int used;
     private static double maxDist2 = 24 * 24;
@@ -122,10 +128,24 @@ public final class FpsBoost extends DcModule {
                 return true;
             }
         }
-        String key = String.valueOf(BuiltInRegistries.PARTICLE_TYPE.getKey(options.getType()));
-        int colon = key.indexOf(':');
-        String path = colon >= 0 ? key.substring(colon + 1) : key;
-        return blocked.contains(path);
+        if (m.cullBehind.get() && p != null) {
+            var look = p.getLookAngle();
+            double dx = x - p.getX();
+            double dy = y - p.getY();
+            double dz = z - p.getZ();
+            if (dx * dx + dz * dz > 36 && dx * look.x + dy * look.y + dz * look.z < 0) {
+                return true;
+            }
+        }
+        Boolean hit = DECISIONS.get(options.getType());
+        if (hit == null) {
+            String key = String.valueOf(BuiltInRegistries.PARTICLE_TYPE.getKey(options.getType()));
+            int colon = key.indexOf(':');
+            String path = colon >= 0 ? key.substring(colon + 1) : key;
+            hit = blocked.contains(path);
+            DECISIONS.put(options.getType(), hit);
+        }
+        return hit;
     }
 
     private void rebuild() {
@@ -164,7 +184,27 @@ public final class FpsBoost extends DcModule {
         if (preset.index() >= 2 || blockExplosion.get()) {
             set.addAll(List.of(EXPLOSION));
         }
+        if (!set.equals(blocked)) {
+            DECISIONS.clear();
+        }
         blocked = set;
+    }
+
+    /** true, если сущность слишком далеко и её не нужно рисовать (миксин EntityCullMixin). */
+    public static boolean cullEntity(net.minecraft.world.entity.Entity e, double dist2) {
+        FpsBoost m = Modules.FPS_BOOST;
+        if (m == null || !m.isEnabled()) {
+            return false;
+        }
+        if (e instanceof net.minecraft.world.entity.player.Player) {
+            return false;
+        }
+        if (e instanceof net.minecraft.world.entity.item.ItemEntity) {
+            double r = m.itemRange.get();
+            return m.cullItems.get() && dist2 > r * r;
+        }
+        double r = m.entityRange.get();
+        return m.cullEntities.get() && dist2 > r * r;
     }
 
     /** Убирать ли огонь на экране (миксин ScreenEffectMixin). */

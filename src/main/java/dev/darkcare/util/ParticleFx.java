@@ -32,7 +32,8 @@ public final class ParticleFx {
         }
         bypass = true;
         try {
-            level.addParticle(p, x, y, z, vx, vy, vz);
+            // напрямую в движок частиц: ванильный фильтр "Частицы: уменьшенные/минимальные" не должен глушить эффекты DarkCare
+            Minecraft.getInstance().particleEngine.createParticle(p, x, y, z, vx, vy, vz);
         } finally {
             bypass = false;
         }
