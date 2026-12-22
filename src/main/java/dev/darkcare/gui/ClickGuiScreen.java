@@ -59,7 +59,7 @@ public final class ClickGuiScreen extends Screen {
     private static final int GOOD = 0xFF7CE0A0;
     private static final int BAD = 0xFFE07C7C;
 
-    private enum Kind { MODULES, MACROS, WAYPOINTS, FRIENDS, ACCOUNTS }
+    private enum Kind { MODULES, MACROS, WAYPOINTS, FRIENDS, ACCOUNTS, NEWS }
 
     private record Tab(String title, Category category, Kind kind) {
     }
@@ -74,6 +74,7 @@ public final class ClickGuiScreen extends Screen {
         TABS.add(new Tab("Метки", null, Kind.WAYPOINTS));
         TABS.add(new Tab("Друзья", null, Kind.FRIENDS));
         TABS.add(new Tab("Профиль", null, Kind.ACCOUNTS));
+        TABS.add(new Tab("Что нового", null, Kind.NEWS));
     }
 
     // состояние сохраняется между открытиями
@@ -387,6 +388,7 @@ public final class ClickGuiScreen extends Screen {
                 case WAYPOINTS -> buildWaypoints(out, top);
                 case FRIENDS -> buildFriends(out, top);
                 case ACCOUNTS -> buildAccounts(out, top);
+                case NEWS -> buildNews(out, top);
             };
         }
         int total = bottom - top + 8;
@@ -1035,6 +1037,34 @@ public final class ClickGuiScreen extends Screen {
     private static final TextRef CFG = new TextRef(() -> cfgInput, v -> cfgInput = v, 24, 3);
     private static final TextRef NICK = new TextRef(() -> nickInput, v -> nickInput = v, 16, 1);
 
+    private boolean resetArmed;
+
+    private int buildNews(List<El> out, int top) {
+        int y = top;
+        for (dev.darkcare.gui.NewsData.Entry e : dev.darkcare.gui.NewsData.ENTRIES) {
+            int h = 22 + e.lines().size() * 11;
+            El el = new El() {
+                @Override
+                void draw(GuiGraphics g, int mx, int my) {
+                    rrect(g, x, y, w, h, 6, CARD);
+                    text(g, "Версия " + e.version(), x + 9, y + 7, GuiTheme.accent());
+                    int ty = y + 20;
+                    for (String l : e.lines()) {
+                        text(g, fit("\u2022 " + l, w - 18), x + 9, ty, TEXT);
+                        ty += 11;
+                    }
+                }
+            };
+            el.x = cx;
+            el.y = y;
+            el.w = cw;
+            el.h = h;
+            out.add(el);
+            y += h + 6;
+        }
+        return y;
+    }
+
     private int buildAccounts(List<El> out, int top) {
         int y = top;
 
@@ -1127,6 +1157,39 @@ public final class ClickGuiScreen extends Screen {
         add.h = 22;
         out.add(add);
         y += 27;
+
+        El idCard = new El() {
+            @Override
+            void draw(GuiGraphics g, int mx, int my) {
+                rrect(g, x, y, w, h, 6, CARD);
+                text(g, "ID установки", x + 9, y + 7, DIM);
+                text(g, dev.darkcare.util.ClientId.get(), x + 9, y + 18, GuiTheme.accent());
+                boolean hover = inside(mx, my) && mx >= x + w - 132;
+                button(g, x + w - 128, y + 11, 120, 16, resetArmed ? "Точно сбросить?" : "Сбросить конфиг", hover, resetArmed);
+            }
+
+            @Override
+            boolean click(double mx, double my, int btn) {
+                if (mx >= x + w - 132) {
+                    if (resetArmed) {
+                        ConfigManager.resetAll();
+                        resetArmed = false;
+                        status = "Конфиг сброшен. Сохранённые конфиги можно загрузить снова";
+                        statusColor = GOOD;
+                        buildElements();
+                    } else {
+                        resetArmed = true;
+                    }
+                }
+                return true;
+            }
+        };
+        idCard.x = cx;
+        idCard.y = y;
+        idCard.w = cw;
+        idCard.h = 38;
+        out.add(idCard);
+        y += 43;
 
         El cfgHead = new El() {
             @Override

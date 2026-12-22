@@ -19,6 +19,8 @@ public final class ParticleFx {
 
     /** true, пока спавнится собственная частица DarkCare (читается миксином). */
     public static boolean bypass;
+    public static int spawned;
+    public static int accepted;
 
     private static final Random RNG = new Random();
 
@@ -33,7 +35,10 @@ public final class ParticleFx {
         bypass = true;
         try {
             // напрямую в движок частиц: ванильный фильтр "Частицы: уменьшенные/минимальные" не должен глушить эффекты DarkCare
-            Minecraft.getInstance().particleEngine.createParticle(p, x, y, z, vx, vy, vz);
+            spawned++;
+            if (Minecraft.getInstance().particleEngine.createParticle(p, x, y, z, vx, vy, vz) != null) {
+                accepted++;
+            }
         } finally {
             bypass = false;
         }

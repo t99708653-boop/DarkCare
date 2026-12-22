@@ -70,6 +70,7 @@ public class DarkCare implements ClientModInitializer {
                     return InteractionResult.FAIL;
                 }
                 dev.darkcare.module.impl.AutoSprint.onAttack();
+                dev.darkcare.module.impl.AutoShift.onAttack(player);
                 try {
                     Modules.KILL_EFFECTS.onAttack(entity);
                     Modules.CRIT_EFFECTS.onAttack(player, entity);

@@ -131,7 +131,24 @@ public final class ConfigManager {
 
     // ------------------------------------------------------------------ основной файл
 
+    private static JsonObject defaults;
+
+    /** Сбрасывает все модули и настройки к значениям по умолчанию (сохранённые конфиги остаются). */
+    public static void resetAll() {
+        if (defaults == null) {
+            return;
+        }
+        JsonObject d = defaults.deepCopy();
+        d.addProperty("profile", "");
+        apply(d, true);
+        active = "";
+        save();
+    }
+
     public static void load() {
+        if (defaults == null) {
+            defaults = snapshot();
+        }
         MacroManager.load();
         Path p = path();
         if (!Files.exists(p)) {

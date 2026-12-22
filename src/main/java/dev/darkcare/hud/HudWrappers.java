@@ -30,6 +30,8 @@ public final class HudWrappers {
 
     public static void register() {
         Compat.wrapHud(VanillaHudElements.HOTBAR, HudWrappers::hotbar);
+        Compat.wrapHud(VanillaHudElements.HEALTH_BAR, HudWrappers::health);
+        Compat.wrapHud(VanillaHudElements.FOOD_BAR, HudWrappers::food);
         Compat.wrapHud(VanillaHudElements.SCOREBOARD, HudWrappers::scoreboard);
         Compat.wrapHud(VanillaHudElements.PLAYER_LIST, HudWrappers::tab);
         Compat.wrapHud(VanillaHudElements.CHAT, HudWrappers::chat);
@@ -122,6 +124,88 @@ public final class HudWrappers {
                 g.renderItem(off, ox, y0 + 3);
                 g.renderItemDecorations(mc.font, off, ox, y0 + 3);
             }
+        }
+    }
+
+    // ------------------------------------------------------------------ сердца и еда по бокам хотбара
+
+    private static boolean sideActive(Minecraft mc) {
+        HotbarMod m = Modules.HOTBAR;
+        return m != null && m.isEnabled() && m.sideBars.get() && mc.player != null && !mc.options.hideGui
+                && mc.gameMode != null && mc.gameMode.canHurtPlayer();
+    }
+
+    private static boolean sideBroken;
+
+    private static void food(GuiGraphics g, DeltaTracker dt, HudElement prev) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!sideBroken && sideActive(mc) && !(mc.player.getVehicle() instanceof net.minecraft.world.entity.LivingEntity)) {
+            return;
+        }
+        safe(prev, g, dt);
+    }
+
+    private static void health(GuiGraphics g, DeltaTracker dt, HudElement prev) {
+        Minecraft mc = Minecraft.getInstance();
+        if (sideBroken || !sideActive(mc)) {
+            safe(prev, g, dt);
+            return;
+        }
+        try {
+            drawSides(g, mc);
+        } catch (Throwable t) {
+            DarkCare.LOGGER.error("Сердца и еда", t);
+            sideBroken = true;
+            safe(prev, g, dt);
+        }
+    }
+
+    private static void drawSides(GuiGraphics g, Minecraft mc) {
+        Player p = mc.player;
+        int w = g.guiWidth();
+        int h = g.guiHeight();
+        HotbarMod m = Modules.HOTBAR;
+        int x0 = w / 2 - 91;
+        int y = h - 21;
+        boolean offLeft = m.offhand.get() && !p.getOffhandItem().isEmpty() && p.getMainArm() == HumanoidArm.RIGHT;
+        boolean offRight = m.offhand.get() && !p.getOffhandItem().isEmpty() && p.getMainArm() != HumanoidArm.RIGHT;
+        int barH = 14;
+        int lw = Math.min(78, x0 - 6 - (offLeft ? 30 : 0));
+        int rw = Math.min(78, x0 - 6 - (offRight ? 30 : 0));
+        var font = mc.font;
+        int r = Math.max(3, (int) m.radius.get() - 3);
+
+        // здоровье слева
+        float hp = p.getHealth();
+        float max = Math.max(1f, p.getMaxHealth());
+        float abs = p.getAbsorptionAmount();
+        int lx = x0 - 6 - lw - (offLeft ? 30 : 0);
+        if (lw >= 36) {
+            Draw.rrect(g, lx, y, lw, barH, r, 0xC00E0E12);
+            float frac = Math.max(0f, Math.min(1f, hp / max));
+            int col = frac > 0.6f ? 0xFFE03A3A : frac > 0.3f ? 0xFFE07A2A : 0xFFFF2A2A;
+            int fw = Math.max(0, Math.round((lw - 4) * frac));
+            if (fw > 0) {
+                Draw.rrect(g, lx + 2, y + 2, fw, barH - 4, Math.max(2, r - 2), col);
+            }
+            if (abs > 0) {
+                int aw = Math.min(lw - 4, Math.round((lw - 4) * Math.min(1f, abs / max)));
+                Draw.rrect(g, lx + 2, y + barH - 4, aw, 2, 1, 0xFFFFD43B);
+            }
+            String t = "\u2764 " + Math.round(hp + abs);
+            g.drawString(font, t, lx + (lw - font.width(t)) / 2, y + 3, 0xFFFFFFFF, true);
+        }
+        // еда справа
+        int food = p.getFoodData().getFoodLevel();
+        int rx = x0 + 182 + 6 + (offRight ? 30 : 0);
+        if (rw >= 36) {
+            Draw.rrect(g, rx, y, rw, barH, r, 0xC00E0E12);
+            int fw = Math.max(0, Math.round((rw - 4) * Math.min(1f, food / 20f)));
+            if (fw > 0) {
+                Draw.rrect(g, rx + 2, y + 2, fw, barH - 4, Math.max(2, r - 2), food <= 6 ? 0xFFB5651D : 0xFFD08A3A);
+            }
+            String t = "\u25CF " + food;
+            g.drawString(font, t, rx + (rw - font.width(t)) / 2, y + 3, 0xFFFFFFFF, true);
         }
     }
 

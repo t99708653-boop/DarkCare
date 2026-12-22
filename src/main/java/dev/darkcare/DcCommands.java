@@ -23,6 +23,7 @@ public final class DcCommands {
                                     + ", вызовов " + dev.darkcare.cosmetic.CosmeticLayer.submitted
                                     + ", нарисовано наборов " + dev.darkcare.cosmetic.CosmeticLayer.drawn
                                     + ", ошибка: " + dev.darkcare.cosmetic.CosmeticLayer.lastError);
+                            Friends.say(dev.darkcare.util.Diag.report());
                             return 1;
                         }))
                         .then(ClientCommandManager.literal("friend")

@@ -68,6 +68,9 @@ public final class ModuleManager {
         Modules.FREECAM = reg(new FreeCam());
         Modules.FREELOOK = reg(new FreeLook());
         Modules.FRIEND_TRACKER = reg(new FriendTracker());
+        Modules.AUTO_SHIFT = reg(new AutoShift());
+        Modules.AUTO_POTION = reg(new AutoPotion());
+        Modules.STAFF_WATCH = reg(new StaffWatch());
         Modules.AUTO_FARM = reg(new AutoFarm());
         Modules.AUTO_FISH = reg(new AutoFish());
         Modules.SHULKER_PEEK = reg(new ShulkerPeek());
@@ -105,6 +108,7 @@ public final class ModuleManager {
         }
 
         // Клавиши модулей и макросы работают только когда нет открытого экрана (меню, чат, инвентарь).
+        dev.darkcare.util.Diag.tick();
         KeyPoller.beginTick();
         boolean canAct = mc.screen == null;
         for (DcModule m : MODULES) {

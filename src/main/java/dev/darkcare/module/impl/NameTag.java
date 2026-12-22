@@ -16,10 +16,34 @@ public final class NameTag extends DcModule {
     public final BoolSetting plate = add(new BoolSetting("plate", "Скруглённое поле ника (вместо ванильного)", true));
     public final BoolSetting through = add(new BoolSetting("through", "Показывать сквозь стены", false));
     public final BoolSetting mark = add(new BoolSetting("mark", "Невидимая метка клиента в моих сообщениях чата", true));
-    public final BoolSetting health = add(new BoolSetting("health", "Здоровье рядом с ником", false));
+    public final BoolSetting health = add(new BoolSetting("health", "Здоровье рядом с ником", true));
+    public final BoolSetting hpBar = add(new BoolSetting("hp_bar", "Полоска здоровья под ником", true));
+    public final BoolSetting serverRank = add(new BoolSetting("server_rank", "Донат-ранг с сервера (префикс команды)", true));
 
     public NameTag() {
         super("name_tag", "NameTag", "Значок DC, донат и здоровье в поле имени над игроком", Category.EFFECTS, true);
+    }
+
+    private static int[] lastRankColor = new int[1];
+
+    /** Ранг игрока из префикса его команды на сервере (например донат-группа). Цвет кладёт в rankColor. */
+    public static String rankOf(AbstractClientPlayer p, int[] rankColor) {
+        if (!(p.getTeam() instanceof net.minecraft.world.scores.PlayerTeam pt)) {
+            return null;
+        }
+        Component prefix = pt.getPlayerPrefix();
+        String raw = prefix.getString().replaceAll("\u00a7.", "").trim();
+        if (raw.isEmpty() || raw.length() > 20) {
+            return null;
+        }
+        rankColor[0] = 0xFFC857;
+        for (Component c : prefix.toFlatList(prefix.getStyle())) {
+            if (!c.getString().isBlank() && c.getStyle().getColor() != null) {
+                rankColor[0] = c.getStyle().getColor().getValue();
+                break;
+            }
+        }
+        return raw;
     }
 
     /** Рисуется ли своё скруглённое поле (тогда ванильное скрыто). */
@@ -64,6 +88,12 @@ public final class NameTag extends DcModule {
             boolean friend = Friends.highlighted(name);
             boolean dc = badge.get() && DcUsers.isDcUser(name);
             String d = donor.get() ? DcUsers.donor(name) : null;
+            int donorColor = 0xFFC857;
+            if (d == null && donor.get() && serverRank.get()) {
+                int[] rc = new int[1];
+                d = rankOf(p, rc);
+                donorColor = rc[0];
+            }
             String hp = health.get() ? Math.round(p.getHealth() + p.getAbsorptionAmount()) + "\u2764" : null;
 
             int pad = 4;
@@ -90,14 +120,24 @@ public final class NameTag extends DcModule {
                 cx += badgeW + gap;
             }
             if (d != null) {
-                dev.darkcare.util.Draw.rrect(g, cx, y + 2, donorW, h - 4, 4, 0x60FFC857);
-                g.drawString(font, d, cx + 3, y + 3, 0xFFFFC857, false);
+                dev.darkcare.util.Draw.rrect(g, cx, y + 2, donorW, h - 4, 4, 0x60000000 | donorColor);
+                g.drawString(font, d, cx + 3, y + 3, 0xFF000000 | donorColor, false);
                 cx += donorW + gap;
             }
             g.drawString(font, shown, cx, y + 3, friend ? 0xFF55FF55 : 0xFFFFFFFF, true);
             cx += nameW + gap;
             if (hp != null) {
                 g.drawString(font, hp, cx, y + 3, 0xFFFF5555, false);
+            }
+            if (hpBar.get()) {
+                float max = Math.max(1f, p.getMaxHealth());
+                float frac = Math.max(0f, Math.min(1f, p.getHealth() / max));
+                int bw = w - 6;
+                int by = y + h + 1;
+                dev.darkcare.util.Draw.rrect(g, x + 3, by, bw, 3, 1, 0xA0000000);
+                int fw = Math.max(1, Math.round(bw * frac));
+                int col = frac > 0.6f ? 0xFF55FF55 : frac > 0.3f ? 0xFFFFD43B : 0xFFFF5555;
+                dev.darkcare.util.Draw.rrect(g, x + 3, by, fw, 3, 1, col);
             }
             g.pose().popMatrix();
         }

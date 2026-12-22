@@ -31,6 +31,7 @@ public final class Trails extends DcModule {
     public final NumberSetting density = add(new NumberSetting("density", "Плотность", 2, 1, 5, 1));
 
     private final Map<Integer, Vec3> last = new HashMap<>();
+    public static int ticksRun;
     private int tick;
 
     public Trails() {
@@ -73,6 +74,7 @@ public final class Trails extends DcModule {
     @Override
     public void onTick(Minecraft mc) {
         tick++;
+        ticksRun++;
         if (mc.level == null || mc.player == null) {
             return;
         }
