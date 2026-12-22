@@ -95,10 +95,30 @@ public class DarkCare implements ClientModInitializer {
         // Кнопка в чате (чуть выше строки ввода): редактор расположения HUD
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (screen instanceof ChatScreen) {
-                Screens.getButtons(screen).add(
-                        Button.builder(Component.literal("DarkCare: HUD"), b -> client.setScreen(new HudEditorScreen(null)))
-                                .bounds(width - 88, height - 32, 84, 14)
-                                .build());
+                Screens.getButtons(screen).add(new Button(width - 88, height - 32, 84, 14,
+                        Component.literal("DarkCare: HUD"), b -> client.setScreen(new HudEditorScreen(null)),
+                        Button.DEFAULT_NARRATION) {
+                    // не берёт фокус: Enter, стрелки и Tab остаются у строки ввода чата
+                    @Override
+                    public void setFocused(boolean focused) {
+                    }
+
+                    @Override
+                    public boolean isFocused() {
+                        return false;
+                    }
+
+                    @Override
+                    public net.minecraft.client.gui.ComponentPath nextFocusPath(
+                            net.minecraft.client.gui.navigation.FocusNavigationEvent event) {
+                        return null;
+                    }
+
+                    @Override
+                    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+                        return false;
+                    }
+                });
             }
         });
 

@@ -40,7 +40,7 @@ public final class PotionsHud extends DcModule {
                 n += " " + (e.getAmplifier() + 1);
             }
             names.add(n);
-            w = Math.max(w, mc.font.width(n) + 50);
+            w = Math.max(w, mc.font.width(dev.darkcare.util.UiFont.c(n)) + 50);
         }
         if (effects.isEmpty()) {
             names.add("Скорость II");
@@ -52,19 +52,19 @@ public final class PotionsHud extends DcModule {
         int y = pos[1];
         g.fill(right - w, y, right, y + h, 0xB0101018);
         g.fill(right - 2, y, right, y + h, GuiTheme.accent());
-        g.drawString(mc.font, "Эффекты", right - w + 5, y + 3, GuiTheme.accent());
+        g.drawString(mc.font, dev.darkcare.util.UiFont.c("Эффекты"), right - w + 5, y + 3, GuiTheme.accent());
         int ty = y + 14;
         if (effects.isEmpty()) {
-            g.drawString(mc.font, names.get(0), right - w + 5, ty, 0xFFE6E6F0);
-            g.drawString(mc.font, "1:30", right - 6 - mc.font.width("1:30"), ty, 0xFFD8D8EC);
+            g.drawString(mc.font, dev.darkcare.util.UiFont.c(names.get(0)), right - w + 5, ty, 0xFFE6E6F0);
+            g.drawString(mc.font, dev.darkcare.util.UiFont.c("1:30"), right - 6 - mc.font.width(dev.darkcare.util.UiFont.c("1:30")), ty, 0xFFD8D8EC);
         }
         for (int i = 0; i < effects.size(); i++) {
             MobEffectInstance e = effects.get(i);
             int sec = e.getDuration() / 20;
             String time = e.isInfiniteDuration() ? "∞" : (sec / 60) + ":" + String.format("%02d", sec % 60);
             int col = warn.get() && !e.isInfiniteDuration() && sec < 10 ? 0xFFE07C7C : 0xFFD8D8EC;
-            g.drawString(mc.font, names.get(i), right - w + 5, ty, 0xFFE6E6F0);
-            g.drawString(mc.font, time, right - 6 - mc.font.width(time), ty, col);
+            g.drawString(mc.font, dev.darkcare.util.UiFont.c(names.get(i)), right - w + 5, ty, 0xFFE6E6F0);
+            g.drawString(mc.font, dev.darkcare.util.UiFont.c(time), right - 6 - mc.font.width(dev.darkcare.util.UiFont.c(time)), ty, col);
             ty += 11;
         }
     }

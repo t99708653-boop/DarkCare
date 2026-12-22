@@ -14,6 +14,8 @@ public final class GuiTheme extends DcModule {
 
     public final ModeSetting accent = add(new ModeSetting("accent", "Цвет акцента",
             List.of("Фиолетовый", "Оранжевый", "Голубой", "Зелёный", "Розовый"), 0));
+    public final ModeSetting font = add(new ModeSetting("font", "Шрифт клиента",
+            List.of("Minecraft", "iOS (Inter)", "Material (Roboto)"), 0));
     public final BoolSetting animation = add(new BoolSetting("animation", "Анимация окна", true));
 
     public final ModeSetting size = add(new ModeSetting("size", "Размер окна меню", List.of("Малое", "Обычное", "Большое"), 1));

@@ -72,11 +72,11 @@ public final class Waypoints extends DcModule {
             g.pose().popMatrix();
 
             String label = w.name + "  " + (int) Math.round(dist) + "м";
-            int tw = mc.font.width(label);
+            int tw = mc.font.width(dev.darkcare.util.UiFont.c(label));
             int tx = ax - tw / 2;
             int ty = ay + 8;
             g.fill(tx - 2, ty - 1, tx + tw + 2, ty + 9, 0x90000000);
-            g.drawString(mc.font, label, tx, ty, col);
+            g.drawString(mc.font, dev.darkcare.util.UiFont.c(label), tx, ty, col);
             shown++;
         }
     }

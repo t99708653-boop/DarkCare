@@ -89,14 +89,14 @@ public final class GroundItems extends DcModule {
             ItemStack st = ie.getItem();
             Component name = st.getStyledHoverName();
             String suffix = showCount.get() && st.getCount() > 1 ? " x" + st.getCount() : "";
-            int nameW = font.width(name);
-            int total = nameW + font.width(suffix);
+            int nameW = font.width(dev.darkcare.util.UiFont.c(name));
+            int total = nameW + font.width(dev.darkcare.util.UiFont.c(suffix));
             int x = (int) s[0] - total / 2;
             int y = (int) s[1] - 4;
             g.fill(x - 3, y - 2, x + total + 3, y + 10, 0x8C000000);
-            g.drawString(font, name, x, y, 0xFFFFFFFF);
+            g.drawString(font, dev.darkcare.util.UiFont.c(name), x, y, 0xFFFFFFFF);
             if (!suffix.isEmpty()) {
-                g.drawString(font, suffix, x + nameW, y, 0xFFB0B0C8);
+                g.drawString(font, dev.darkcare.util.UiFont.c(suffix), x + nameW, y, 0xFFB0B0C8);
             }
             drawn++;
         }

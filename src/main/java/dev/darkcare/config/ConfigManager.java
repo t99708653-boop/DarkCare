@@ -92,10 +92,10 @@ public final class ConfigManager {
                     continue;
                 }
                 JsonObject o = mods.getAsJsonObject(m.id);
-                if (o.has("key")) {
+                if (!live && o.has("key")) {
                     m.loadKey(o.get("key").getAsInt());
                 }
-                if (o.has("hx")) {
+                if (!live && o.has("hx")) {
                     m.hudX = o.get("hx").getAsInt();
                     m.hudY = o.get("hy").getAsInt();
                 }
@@ -121,7 +121,7 @@ public final class ConfigManager {
                 }
             }
         }
-        if (root.has("macros") && root.get("macros").isJsonArray()) {
+        if (!live && root.has("macros") && root.get("macros").isJsonArray()) {
             MacroManager.fromJson(root.getAsJsonArray("macros"));
         }
         if (root.has("profile")) {

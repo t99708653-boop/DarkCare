@@ -40,9 +40,9 @@ public final class ArmorHud extends DcModule {
                 int left = st.getMaxDamage() - st.getDamageValue();
                 int pct = Math.round(100f * left / st.getMaxDamage());
                 int col = pct > 60 ? 0xFF7CE0A0 : pct > 30 ? 0xFFE0C87C : 0xFFE07C7C;
-                g.drawString(mc.font, percent.get() ? pct + "%" : String.valueOf(left), x + 20, y + 4, col);
+                g.drawString(mc.font, dev.darkcare.util.UiFont.c(percent.get() ? pct + "%" : String.valueOf(left)), x + 20, y + 4, col);
             } else if (st.getCount() > 1) {
-                g.drawString(mc.font, "x" + st.getCount(), x + 20, y + 4, 0xFFD8D8EC);
+                g.drawString(mc.font, dev.darkcare.util.UiFont.c("x" + st.getCount()), x + 20, y + 4, 0xFFD8D8EC);
             }
             y += 19;
         }

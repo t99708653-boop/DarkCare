@@ -46,10 +46,6 @@ public final class DcUsers {
             return;
         }
         hooked = true;
-        net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.MODIFY_CHAT.register(msg -> {
-            var m = dev.darkcare.module.Modules.NAME_TAG;
-            return m != null && m.isEnabled() && m.mark.get() && !msg.contains(MARK) ? msg + MARK : msg;
-        });
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, time) -> {
             if (sender != null && message.getString().contains(MARK)) {
                 SEEN.add(sender.name().toLowerCase(Locale.ROOT));

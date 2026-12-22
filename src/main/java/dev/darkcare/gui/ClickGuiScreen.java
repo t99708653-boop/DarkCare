@@ -208,19 +208,19 @@ public final class ClickGuiScreen extends Screen {
     }
 
     private void text(GuiGraphics g, String s, int x, int y, int color) {
-        g.drawString(this.font, s, x, y, al(color));
+        g.drawString(this.font, dev.darkcare.util.UiFont.c(s), x, y, al(color));
     }
 
     private void textRight(GuiGraphics g, String s, int right, int y, int color) {
-        g.drawString(this.font, s, right - this.font.width(s), y, al(color));
+        g.drawString(this.font, dev.darkcare.util.UiFont.c(s), right - this.font.width(dev.darkcare.util.UiFont.c(s)), y, al(color));
     }
 
     private String fit(String s, int maxW) {
         Font f = this.font;
-        if (f.width(s) <= maxW) {
+        if (f.width(dev.darkcare.util.UiFont.c(s)) <= maxW) {
             return s;
         }
-        while (s.length() > 1 && f.width(s + "…") > maxW) {
+        while (s.length() > 1 && f.width(dev.darkcare.util.UiFont.c(s + "…")) > maxW) {
             s = s.substring(0, s.length() - 1);
         }
         return s + "…";
@@ -239,7 +239,7 @@ public final class ClickGuiScreen extends Screen {
     private void button(GuiGraphics g, int x, int y, int w, int h, String label, boolean hover, boolean accent) {
         int bg = accent ? mix(GuiTheme.accent(), 0xFF000000, hover ? 0.05f : 0.2f) : hover ? CARD_HOVER : CARD;
         rrect(g, x, y, w, h, 4, bg);
-        int tw = this.font.width(label);
+        int tw = this.font.width(dev.darkcare.util.UiFont.c(label));
         text(g, label, x + (w - tw) / 2, y + (h - 8) / 2, accent ? 0xFFFFFFFF : TEXT);
     }
 
@@ -250,7 +250,7 @@ public final class ClickGuiScreen extends Screen {
         }
         String shown = value;
         int maxW = w - 12;
-        while (this.font.width(shown + "_") > maxW && shown.length() > 0) {
+        while (this.font.width(dev.darkcare.util.UiFont.c(shown + "_")) > maxW && shown.length() > 0) {
             shown = shown.substring(1);
         }
         if (value.isEmpty() && !focused) {
@@ -349,7 +349,7 @@ public final class ClickGuiScreen extends Screen {
         String nick = AccountManager.current();
         rrect(g, wx + 9, py + 2, 18, 18, 9, GuiTheme.accent());
         String letter = nick.isEmpty() ? "?" : nick.substring(0, 1).toUpperCase(Locale.ROOT);
-        text(g, letter, wx + 18 - this.font.width(letter) / 2, py + 7, 0xFFFFFFFF);
+        text(g, letter, wx + 18 - this.font.width(dev.darkcare.util.UiFont.c(letter)) / 2, py + 7, 0xFFFFFFFF);
         text(g, fit(nick, SIDEBAR - 42), wx + 32, py + 3, TEXT);
         text(g, "Аккаунт", wx + 32, py + 13, DIM);
     }
@@ -466,7 +466,7 @@ public final class ClickGuiScreen extends Screen {
             pill(g, m, x + w - 32, y + 8, m.isEnabled());
             List<FormattedCharSequence> lines = font.split(Component.literal(m.description), w - 18);
             for (int i = 0; i < Math.min(2, lines.size()); i++) {
-                g.drawString(font, lines.get(i), x + 9, y + 22 + i * 10, al(DIM));
+                g.drawString(font, dev.darkcare.util.UiFont.c(lines.get(i)), x + 9, y + 22 + i * 10, al(DIM));
             }
         }
 
@@ -522,7 +522,7 @@ public final class ClickGuiScreen extends Screen {
             void draw(GuiGraphics g, int mx, int my) {
                 List<FormattedCharSequence> lines = font.split(Component.literal(m.description), w - 4);
                 for (int i = 0; i < lines.size(); i++) {
-                    g.drawString(font, lines.get(i), x, y + i * 10, al(DIM));
+                    g.drawString(font, dev.darkcare.util.UiFont.c(lines.get(i)), x, y + i * 10, al(DIM));
                 }
             }
         };
@@ -701,7 +701,7 @@ public final class ClickGuiScreen extends Screen {
                         "Назначьте клавишу и текст: по нажатию клавиши в игре отправится сообщение. "
                                 + "Если текст начинается с /, это команда."), w);
                 for (int i = 0; i < lines.size(); i++) {
-                    g.drawString(font, lines.get(i), x, y + i * 10, al(DIM));
+                    g.drawString(font, dev.darkcare.util.UiFont.c(lines.get(i)), x, y + i * 10, al(DIM));
                 }
             }
         };
@@ -807,7 +807,7 @@ public final class ClickGuiScreen extends Screen {
                         "Друзей нельзя ударить. Также: команда /dc friend add ник или клавиша на игрока под прицелом "
                                 + "(задаётся в настройках функции Друзья)."), w);
                 for (int i = 0; i < lines.size(); i++) {
-                    g.drawString(font, lines.get(i), x, y + i * 10, al(DIM));
+                    g.drawString(font, dev.darkcare.util.UiFont.c(lines.get(i)), x, y + i * 10, al(DIM));
                 }
             }
         };
@@ -902,7 +902,7 @@ public final class ClickGuiScreen extends Screen {
                 List<FormattedCharSequence> lines = font.split(Component.literal(
                         "Введите название и координаты: у прицела появится стрелка в сторону метки и расстояние до неё."), w);
                 for (int i = 0; i < lines.size(); i++) {
-                    g.drawString(font, lines.get(i), x, y + i * 10, al(DIM));
+                    g.drawString(font, dev.darkcare.util.UiFont.c(lines.get(i)), x, y + i * 10, al(DIM));
                 }
             }
         };
@@ -1276,7 +1276,7 @@ public final class ClickGuiScreen extends Screen {
                 if (!status.isEmpty()) {
                     List<FormattedCharSequence> lines = font.split(Component.literal(status), w);
                     for (int i = 0; i < lines.size(); i++) {
-                        g.drawString(font, lines.get(i), x, y + i * 10, al(statusColor));
+                        g.drawString(font, dev.darkcare.util.UiFont.c(lines.get(i)), x, y + i * 10, al(statusColor));
                     }
                 }
                 String hint = "Работает с офлайн-никами (серверы без лицензии и одиночная игра). "
@@ -1284,7 +1284,7 @@ public final class ClickGuiScreen extends Screen {
                 List<FormattedCharSequence> hl = font.split(Component.literal(hint), w);
                 int off = status.isEmpty() ? 0 : 22;
                 for (int i = 0; i < hl.size(); i++) {
-                    g.drawString(font, hl.get(i), x, y + off + i * 10, al(DIM));
+                    g.drawString(font, dev.darkcare.util.UiFont.c(hl.get(i)), x, y + off + i * 10, al(DIM));
                 }
             }
         };

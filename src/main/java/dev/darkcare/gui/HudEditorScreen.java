@@ -54,11 +54,24 @@ public final class HudEditorScreen extends Screen {
     private List<DcModule> movables() {
         List<DcModule> out = new ArrayList<>();
         for (DcModule m : ModuleManager.all()) {
-            if (m.movable && m.isEnabled()) {
+            if (m.movable) {
                 out.add(m);
             }
         }
         return out;
+    }
+
+    /** Рамка окна: x, y, ширина, высота. У выключенного окна размеры неизвестны, берутся по умолчанию. */
+    private int[] rect(DcModule m) {
+        if (m.isEnabled() && m.lastW > 0) {
+            return new int[]{m.lastX < 0 ? 4 : m.lastX, m.lastY < 0 ? 4 : m.lastY, m.lastW, m.lastH};
+        }
+        int idx = movables().indexOf(m);
+        int w = m.lastW > 0 ? m.lastW : 96;
+        int h = m.lastH > 0 ? m.lastH : 34;
+        int x = m.hudX >= 0 ? m.hudX : (m.lastX >= 0 ? m.lastX : 8 + (idx % 3) * 104);
+        int y = m.hudY >= 0 ? m.hudY : (m.lastY >= 0 ? m.lastY : 24 + (idx / 3) * 42);
+        return new int[]{x, y, w, h};
     }
 
     @Override
@@ -66,17 +79,24 @@ public final class HudEditorScreen extends Screen {
         g.fill(0, 0, this.width, this.height, 0x50000000);
         int accent = GuiTheme.accent();
         for (DcModule m : movables()) {
-            int x = m.lastX < 0 ? 4 : m.lastX;
-            int y = m.lastY < 0 ? 4 : m.lastY;
-            boolean hot = m == dragging || (mx >= x && mx < x + m.lastW && my >= y && my < y + m.lastH);
-            g.fill(x - 1, y - 1, x + m.lastW + 1, y, hot ? accent : 0xAAFFFFFF);
-            g.fill(x - 1, y + m.lastH, x + m.lastW + 1, y + m.lastH + 1, hot ? accent : 0xAAFFFFFF);
-            g.fill(x - 1, y, x, y + m.lastH, hot ? accent : 0xAAFFFFFF);
-            g.fill(x + m.lastW, y, x + m.lastW + 1, y + m.lastH, hot ? accent : 0xAAFFFFFF);
-            g.drawString(this.font, m.name, x + 2, y - 10, hot ? accent : 0xFFFFFFFF);
+            int[] r = rect(m);
+            int x = r[0];
+            int y = r[1];
+            int mw = r[2];
+            int mh = r[3];
+            boolean hot = m == dragging || (mx >= x && mx < x + mw && my >= y && my < y + mh);
+            int edge = hot ? accent : (m.isEnabled() ? 0xAAFFFFFF : 0x66FFFFFF);
+            if (!m.isEnabled()) {
+                g.fill(x, y, x + mw, y + mh, 0x30FFFFFF);
+            }
+            g.fill(x - 1, y - 1, x + mw + 1, y, edge);
+            g.fill(x - 1, y + mh, x + mw + 1, y + mh + 1, edge);
+            g.fill(x - 1, y, x, y + mh, edge);
+            g.fill(x + mw, y, x + mw + 1, y + mh, edge);
+            g.drawString(this.font, dev.darkcare.util.UiFont.c(m.name + (m.isEnabled() ? "" : " (выкл)")), x + 2, y - 10, hot ? accent : 0xFFFFFFFF);
         }
         String hint = "Перетаскивайте окна. Esc или «Готово» - сохранить";
-        g.drawString(this.font, hint, (this.width - this.font.width(hint)) / 2, this.height / 2 - 20, 0xFFFFFFFF);
+        g.drawString(this.font, dev.darkcare.util.UiFont.c(hint), (this.width - this.font.width(dev.darkcare.util.UiFont.c(hint))) / 2, this.height / 2 - 20, 0xFFFFFFFF);
         drawButton(g, this.width / 2 - 62, this.height / 2 - 4, 60, "Готово", mx, my);
         drawButton(g, this.width / 2 + 2, this.height / 2 - 4, 60, "Сбросить", mx, my);
     }
@@ -84,7 +104,7 @@ public final class HudEditorScreen extends Screen {
     private void drawButton(GuiGraphics g, int x, int y, int w, String label, int mx, int my) {
         boolean hover = mx >= x && mx < x + w && my >= y && my < y + 16;
         Draw.rrect(g, x, y, w, 16, 4, hover ? GuiTheme.accent() : 0xFF22222C);
-        g.drawString(this.font, label, x + (w - this.font.width(label)) / 2, y + 4, 0xFFFFFFFF);
+        g.drawString(this.font, dev.darkcare.util.UiFont.c(label), x + (w - this.font.width(dev.darkcare.util.UiFont.c(label))) / 2, y + 4, 0xFFFFFFFF);
     }
 
     @Override
@@ -108,9 +128,10 @@ public final class HudEditorScreen extends Screen {
         List<DcModule> list = movables();
         for (int i = list.size() - 1; i >= 0; i--) {
             DcModule m = list.get(i);
-            int x = m.lastX < 0 ? 4 : m.lastX;
-            int y = m.lastY < 0 ? 4 : m.lastY;
-            if (mx >= x && mx < x + m.lastW && my >= y && my < y + m.lastH) {
+            int[] r = rect(m);
+            int x = r[0];
+            int y = r[1];
+            if (mx >= x && mx < x + r[2] && my >= y && my < y + r[3]) {
                 dragging = m;
                 dragDx = (int) mx - x;
                 dragDy = (int) my - y;

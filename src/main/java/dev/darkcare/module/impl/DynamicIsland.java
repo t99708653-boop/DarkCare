@@ -117,12 +117,12 @@ public final class DynamicIsland extends DcModule {
         }
         int inner = 0;
         for (String s : texts) {
-            inner += 10 + mc.font.width(s) + 10;
+            inner += 10 + mc.font.width(dev.darkcare.util.UiFont.c(s)) + 10;
         }
         int target = Math.max(inner, 40) + 12;
         int h = 15;
         if (showNotice) {
-            target = Math.max(target, mc.font.width(notice) + 30);
+            target = Math.max(target, mc.font.width(dev.darkcare.util.UiFont.c(notice)) + 30);
             h = 28;
         }
         curW += (target - curW) * 0.25f;
@@ -140,14 +140,14 @@ public final class DynamicIsland extends DcModule {
         int cx = x + 8;
         for (int i = 0; i < texts.size(); i++) {
             Draw.rrect(g, cx, y + 5, 5, 5, 2, colors.get(i)[0]);
-            g.drawString(mc.font, texts.get(i), cx + 8, y + 4, 0xFFF0F0F5);
-            cx += 10 + mc.font.width(texts.get(i)) + 10;
+            g.drawString(mc.font, dev.darkcare.util.UiFont.c(texts.get(i)), cx + 8, y + 4, 0xFFF0F0F5);
+            cx += 10 + mc.font.width(dev.darkcare.util.UiFont.c(texts.get(i))) + 10;
             if (i < texts.size() - 1) {
                 g.fill(cx - 6, y + 4, cx - 5, y + 11, 0x40FFFFFF);
             }
         }
         if (showNotice) {
-            g.drawString(mc.font, notice, x + (w - mc.font.width(notice)) / 2, y + 17, noticeColor != -1 ? noticeColor : GuiTheme.accent());
+            g.drawString(mc.font, dev.darkcare.util.UiFont.c(notice), x + (w - mc.font.width(dev.darkcare.util.UiFont.c(notice))) / 2, y + 17, noticeColor != -1 ? noticeColor : GuiTheme.accent());
         }
     }
 }

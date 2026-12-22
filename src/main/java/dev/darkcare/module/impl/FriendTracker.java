@@ -111,16 +111,16 @@ public final class FriendTracker extends DcModule {
         }
         int w = 90;
         for (String l : lines) {
-            w = Math.max(w, font.width(l) + 12);
+            w = Math.max(w, font.width(dev.darkcare.util.UiFont.c(l)) + 12);
         }
         w = Math.min(w, 260);
         int h = 16 + lines.size() * 11;
         int[] pos = place(g.guiWidth(), g.guiHeight(), w, h, 6, 110);
         Draw.rrect(g, pos[0], pos[1], w, h, 6, 0xB0101018);
-        g.drawString(font, "Друзья", pos[0] + 6, pos[1] + 4, 0xFFC084FC, true);
+        g.drawString(font, dev.darkcare.util.UiFont.c("Друзья"), pos[0] + 6, pos[1] + 4, 0xFFC084FC, true);
         int y = pos[1] + 16;
         for (int i = 0; i < lines.size(); i++) {
-            g.drawString(font, font.plainSubstrByWidth(lines.get(i), w - 10), pos[0] + 6, y, colors.get(i), true);
+            g.drawString(font, dev.darkcare.util.UiFont.c(font.plainSubstrByWidth(lines.get(i), w - 10)), pos[0] + 6, y, colors.get(i), true);
             y += 11;
         }
     }

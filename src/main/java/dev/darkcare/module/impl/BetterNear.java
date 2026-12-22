@@ -47,17 +47,17 @@ public final class BetterNear extends DcModule {
         int rows = Math.max(1, near.size());
         int w = 96;
         for (AbstractClientPlayer p : near) {
-            w = Math.max(w, mc.font.width(p.getGameProfile().name()) + 62);
+            w = Math.max(w, mc.font.width(dev.darkcare.util.UiFont.c(p.getGameProfile().name())) + 62);
         }
         int[] pos = place(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), w, 14 + rows * 10, 4, InfoHud.bottom());
         int x = pos[0];
         int y = pos[1];
         g.fill(x, y, x + w, y + 14 + rows * 10, 0xB0101018);
         g.fill(x, y, x + 2, y + 14 + rows * 10, GuiTheme.accent());
-        g.drawString(mc.font, "Рядом", x + 6, y + 3, GuiTheme.accent());
+        g.drawString(mc.font, dev.darkcare.util.UiFont.c("Рядом"), x + 6, y + 3, GuiTheme.accent());
         int ty = y + 14;
         if (near.isEmpty()) {
-            g.drawString(mc.font, "никого нет", x + 6, ty, 0xFF8A8A96);
+            g.drawString(mc.font, dev.darkcare.util.UiFont.c("никого нет"), x + 6, ty, 0xFF8A8A96);
             return;
         }
         float yaw = mc.player.getYRot();
@@ -68,9 +68,9 @@ public final class BetterNear extends DcModule {
             double rel = ((bearing - yaw) % 360 + 540) % 360 - 180;
             int idx = (int) Math.floorMod(Math.round(rel / 45.0), 8L);
             String dist = (int) Math.round(Math.sqrt(p.distanceToSqr(mc.player))) + "м";
-            g.drawString(mc.font, p.getGameProfile().name(), x + 6, ty, 0xFFE6E6F0);
+            g.drawString(mc.font, dev.darkcare.util.UiFont.c(p.getGameProfile().name()), x + 6, ty, 0xFFE6E6F0);
             String right = (arrows.get() ? ARROWS[idx] + " " : "") + dist;
-            g.drawString(mc.font, right, x + w - 4 - mc.font.width(right), ty, 0xFFB8B8C4);
+            g.drawString(mc.font, dev.darkcare.util.UiFont.c(right), x + w - 4 - mc.font.width(dev.darkcare.util.UiFont.c(right)), ty, 0xFFB8B8C4);
             ty += 10;
         }
     }

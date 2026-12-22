@@ -58,6 +58,7 @@ public final class Modules {
     public static AutoShift AUTO_SHIFT;
     public static AutoPotion AUTO_POTION;
     public static StaffWatch STAFF_WATCH;
+    public static RecipeHelper RECIPE_HELPER;
     public static AutoFarm AUTO_FARM;
     public static AutoFish AUTO_FISH;
     public static ShulkerPeek SHULKER_PEEK;

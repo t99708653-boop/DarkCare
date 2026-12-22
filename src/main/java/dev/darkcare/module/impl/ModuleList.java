@@ -27,15 +27,15 @@ public final class ModuleList extends DcModule {
                 active.add(m);
             }
         }
-        active.sort(Comparator.comparingInt((DcModule m) -> font.width(m.name)).reversed());
+        active.sort(Comparator.comparingInt((DcModule m) -> font.width(dev.darkcare.util.UiFont.c(m.name))).reversed());
         int screenW = mc.getWindow().getGuiScaledWidth();
         int y = 4;
         for (DcModule m : active) {
-            int w = font.width(m.name);
+            int w = font.width(dev.darkcare.util.UiFont.c(m.name));
             int x = screenW - w - 8;
             g.fill(x - 3, y, screenW - 2, y + 11, 0x9A101018);
             g.fill(screenW - 4, y, screenW - 2, y + 11, GuiTheme.accent());
-            g.drawString(font, m.name, x, y + 2, 0xFFD8D8EC);
+            g.drawString(font, dev.darkcare.util.UiFont.c(m.name), x, y + 2, 0xFFD8D8EC);
             y += 11;
         }
     }

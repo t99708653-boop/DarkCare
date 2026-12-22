@@ -64,7 +64,7 @@ public final class InfoHud extends DcModule {
         Font font = mc.font;
         int width = 0;
         for (String s : lines) {
-            width = Math.max(width, font.width(s));
+            width = Math.max(width, font.width(dev.darkcare.util.UiFont.c(s)));
         }
         int[] pos = place(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), width + 10, lines.size() * 10 + 4, 4, 22);
         int x = pos[0];
@@ -74,7 +74,7 @@ public final class InfoHud extends DcModule {
         bottom = y + lines.size() * 10 + 4;
         int ty = y + 3;
         for (String s : lines) {
-            g.drawString(font, s, x + 6, ty, 0xFFD8D8EC);
+            g.drawString(font, dev.darkcare.util.UiFont.c(s), x + 6, ty, 0xFFD8D8EC);
             ty += 10;
         }
     }

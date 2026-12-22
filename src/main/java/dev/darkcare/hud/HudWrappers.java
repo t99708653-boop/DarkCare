@@ -193,7 +193,7 @@ public final class HudWrappers {
                 Draw.rrect(g, lx + 2, y + barH - 4, aw, 2, 1, 0xFFFFD43B);
             }
             String t = "\u2764 " + Math.round(hp + abs);
-            g.drawString(font, t, lx + (lw - font.width(t)) / 2, y + 3, 0xFFFFFFFF, true);
+            g.drawString(font, dev.darkcare.util.UiFont.c(t), lx + (lw - font.width(dev.darkcare.util.UiFont.c(t))) / 2, y + 3, 0xFFFFFFFF, true);
         }
         // еда справа
         int food = p.getFoodData().getFoodLevel();
@@ -205,7 +205,7 @@ public final class HudWrappers {
                 Draw.rrect(g, rx + 2, y + 2, fw, barH - 4, Math.max(2, r - 2), food <= 6 ? 0xFFB5651D : 0xFFD08A3A);
             }
             String t = "\u25CF " + food;
-            g.drawString(font, t, rx + (rw - font.width(t)) / 2, y + 3, 0xFFFFFFFF, true);
+            g.drawString(font, dev.darkcare.util.UiFont.c(t), rx + (rw - font.width(dev.darkcare.util.UiFont.c(t))) / 2, y + 3, 0xFFFFFFFF, true);
         }
     }
 

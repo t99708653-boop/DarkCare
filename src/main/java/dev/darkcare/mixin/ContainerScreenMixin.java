@@ -20,6 +20,15 @@ public abstract class ContainerScreenMixin {
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, require = 0)
     private void darkcare$click(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
+        if (event.button() == 0 && this.hoveredSlot != null && !this.hoveredSlot.getItem().isEmpty()) {
+            var rh = dev.darkcare.module.Modules.RECIPE_HELPER;
+            if (rh != null && rh.isEnabled() && rh.comboDown()) {
+                net.minecraft.client.Minecraft.getInstance().setScreen(new dev.darkcare.recipe.RecipeScreen(
+                        (net.minecraft.client.gui.screens.Screen) (Object) this, this.hoveredSlot.getItem()));
+                cir.setReturnValue(true);
+                return;
+            }
+        }
         if (ShulkerPeek.click((AbstractContainerScreen<?>) (Object) this, this.hoveredSlot, event.button())) {
             cir.setReturnValue(true);
         }

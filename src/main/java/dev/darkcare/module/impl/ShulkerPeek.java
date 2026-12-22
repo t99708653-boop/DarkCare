@@ -91,7 +91,7 @@ public final class ShulkerPeek extends DcModule {
         g.nextStratum();
         Draw.rrect(g, x - 1, y - 1, w + 2, h + 2, 8, 0x80A855F7);
         Draw.rrect(g, x, y, w, h, 7, 0xF0101018);
-        g.drawString(mc.font, shown.getHoverName(), x + 7, y + 6, 0xFFFFFFFF, true);
+        g.drawString(mc.font, dev.darkcare.util.UiFont.c(shown.getHoverName()), x + 7, y + 6, 0xFFFFFFFF, true);
         for (int i = 0; i < 27; i++) {
             int sx = x + 7 + (i % 9) * 18;
             int sy = y + 19 + (i / 9) * 18;

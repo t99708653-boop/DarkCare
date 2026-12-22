@@ -135,9 +135,9 @@ public final class FreeCam extends DcModule {
         double dy = y - oy;
         double dz = z - oz;
         String t = "FreeCam: " + (int) Math.sqrt(dx * dx + dy * dy + dz * dz) + " / " + radius.getInt() + " м";
-        int w = mc.font.width(t) + 12;
+        int w = mc.font.width(dev.darkcare.util.UiFont.c(t)) + 12;
         int[] pos = place(g.guiWidth(), g.guiHeight(), w, 14, (g.guiWidth() - w) / 2, 24);
         dev.darkcare.util.Draw.rrect(g, pos[0], pos[1], w, 14, 6, 0xC0101018);
-        g.drawString(mc.font, t, pos[0] + 6, pos[1] + 3, 0xFFC084FC, true);
+        g.drawString(mc.font, dev.darkcare.util.UiFont.c(t), pos[0] + 6, pos[1] + 3, 0xFFC084FC, true);
     }
 }

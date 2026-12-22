@@ -187,7 +187,7 @@ public final class EventTracker extends DcModule {
         int h = 14 + EVENTS.size() * 11;
         int[] pos = place(g.guiWidth(), g.guiHeight(), w, h, 6, 70);
         Draw.rrect(g, pos[0], pos[1], w, h, 5, 0xB0101018);
-        g.drawString(font, "События", pos[0] + 5, pos[1] + 4, 0xFFC084FC, true);
+        g.drawString(font, dev.darkcare.util.UiFont.c("События"), pos[0] + 5, pos[1] + 4, 0xFFC084FC, true);
         long now = System.currentTimeMillis();
         int y = pos[1] + 15;
         for (Event e : EVENTS) {
@@ -198,7 +198,7 @@ public final class EventTracker extends DcModule {
                 dist = " " + (int) Math.sqrt(dx * dx + dz * dz) + "м";
             }
             String line = (e.tag.isEmpty() ? "" : e.tag + " ") + e.title + dist + " " + (now - e.at) / 60_000L + "м";
-            g.drawString(font, font.plainSubstrByWidth(line, w - 8), pos[0] + 5, y, 0xFFFFFFFF, true);
+            g.drawString(font, dev.darkcare.util.UiFont.c(font.plainSubstrByWidth(line, w - 8)), pos[0] + 5, y, 0xFFFFFFFF, true);
             y += 11;
         }
     }

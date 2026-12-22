@@ -59,7 +59,7 @@ public final class CustomHud {
         for (PlayerInfo pi : infos) {
             Component c = overlay.getNameForDisplay(pi);
             names.add(c);
-            nameW = Math.max(nameW, font.width(c));
+            nameW = Math.max(nameW, font.width(dev.darkcare.util.UiFont.c(c)));
         }
         nameW = Math.min(nameW, 150);
         int cell = (faces ? 11 : 2) + nameW + (ping ? 24 : 4) + 4;
@@ -79,7 +79,7 @@ public final class CustomHud {
         Draw.rrect(g, x, y, w, h, r, bg(m.style.index()));
         int cy = y + pad;
         for (FormattedCharSequence l : head) {
-            g.drawString(font, l, x + (w - font.width(l)) / 2, cy, 0xFFFFFFFF, true);
+            g.drawString(font, dev.darkcare.util.UiFont.c(l), x + (w - font.width(dev.darkcare.util.UiFont.c(l))) / 2, cy, 0xFFFFFFFF, true);
             cy += 9;
         }
         if (!head.isEmpty()) {
@@ -98,20 +98,20 @@ public final class CustomHud {
                 PlayerFaceRenderer.draw(g, pi.getSkin(), tx, py, 8);
                 tx += 11;
             }
-            g.drawString(font, font.plainSubstrByWidth(names.get(i).getString(), nameW).isEmpty() ? names.get(i)
-                    : names.get(i), tx, py, 0xFFFFFFFF, true);
+            g.drawString(font, dev.darkcare.util.UiFont.c(font.plainSubstrByWidth(names.get(i).getString(), nameW).isEmpty() ? names.get(i)
+                    : names.get(i)), tx, py, 0xFFFFFFFF, true);
             if (ping) {
                 int lat = pi.getLatency();
                 int col2 = lat <= 0 ? 0xFF888888 : lat < 100 ? 0xFF55FF55 : lat < 200 ? 0xFFFFFF55 : 0xFFFF5555;
                 String s = lat <= 0 ? "-" : String.valueOf(lat);
-                g.drawString(font, s, px + cell - 3 - font.width(s), py, col2, true);
+                g.drawString(font, dev.darkcare.util.UiFont.c(s), px + cell - 3 - font.width(dev.darkcare.util.UiFont.c(s)), py, col2, true);
             }
         }
         cy += rows * 10;
         if (!foot.isEmpty()) {
             cy += 4;
             for (FormattedCharSequence l : foot) {
-                g.drawString(font, l, x + (w - font.width(l)) / 2, cy, 0xFFFFFFFF, true);
+                g.drawString(font, dev.darkcare.util.UiFont.c(l), x + (w - font.width(dev.darkcare.util.UiFont.c(l))) / 2, cy, 0xFFFFFFFF, true);
                 cy += 9;
             }
         }
@@ -142,17 +142,17 @@ public final class CustomHud {
         Component title = obj.getFormattedDisplayName();
         List<Component> names = new ArrayList<>();
         List<Component> vals = new ArrayList<>();
-        int w = font.width(title);
+        int w = font.width(dev.darkcare.util.UiFont.c(title));
         int valW = 0;
         for (PlayerScoreEntry e : entries) {
             Component nm = PlayerTeam.formatNameForTeam(sb.getPlayersTeam(e.owner()), e.ownerName());
             Component vl = m.numbers.get() ? e.formatValue(obj.numberFormatOrDefault(StyledFormat.SIDEBAR_DEFAULT)) : Component.empty();
             names.add(nm);
             vals.add(vl);
-            valW = Math.max(valW, font.width(vl));
-            w = Math.max(w, font.width(nm) + (valW > 0 ? 8 : 0) + valW);
+            valW = Math.max(valW, font.width(dev.darkcare.util.UiFont.c(vl)));
+            w = Math.max(w, font.width(dev.darkcare.util.UiFont.c(nm)) + (valW > 0 ? 8 : 0) + valW);
         }
-        w = Math.max(w, font.width(title));
+        w = Math.max(w, font.width(dev.darkcare.util.UiFont.c(title)));
         int pad = 5;
         int bw = w + pad * 2 + (valW > 0 ? 6 : 0);
         int bh = pad * 2 + 11 + entries.size() * 9;
@@ -164,14 +164,14 @@ public final class CustomHud {
         int accent = GuiTheme.accent();
         Draw.rrect(g, x - 1, y - 1, bw + 2, bh + 2, r + 1, (accent & 0xFFFFFF) | 0x55000000);
         Draw.rrect(g, x, y, bw, bh, r, bg(m.style.index()));
-        g.drawString(font, title, x + (bw - font.width(title)) / 2, y + pad, 0xFFFFFFFF, true);
+        g.drawString(font, dev.darkcare.util.UiFont.c(title), x + (bw - font.width(dev.darkcare.util.UiFont.c(title))) / 2, y + pad, 0xFFFFFFFF, true);
         g.fill(x + pad, y + pad + 10, x + bw - pad, y + pad + 11, (accent & 0xFFFFFF) | 0x80000000);
         int ry = y + pad + 13;
         for (int i = 0; i < names.size(); i++) {
-            g.drawString(font, names.get(i), x + pad, ry, 0xFFFFFFFF, true);
+            g.drawString(font, dev.darkcare.util.UiFont.c(names.get(i)), x + pad, ry, 0xFFFFFFFF, true);
             Component vl = vals.get(i);
             if (valW > 0) {
-                g.drawString(font, vl, x + bw - pad - font.width(vl), ry, 0xFFFF5555, true);
+                g.drawString(font, dev.darkcare.util.UiFont.c(vl), x + bw - pad - font.width(dev.darkcare.util.UiFont.c(vl)), ry, 0xFFFF5555, true);
             }
             ry += 9;
         }

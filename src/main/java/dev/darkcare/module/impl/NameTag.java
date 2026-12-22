@@ -15,7 +15,6 @@ public final class NameTag extends DcModule {
     public final BoolSetting donor = add(new BoolSetting("donor", "Донат-статус", true));
     public final BoolSetting plate = add(new BoolSetting("plate", "Скруглённое поле ника (вместо ванильного)", true));
     public final BoolSetting through = add(new BoolSetting("through", "Показывать сквозь стены", false));
-    public final BoolSetting mark = add(new BoolSetting("mark", "Невидимая метка клиента в моих сообщениях чата", true));
     public final BoolSetting health = add(new BoolSetting("health", "Здоровье рядом с ником", true));
     public final BoolSetting hpBar = add(new BoolSetting("hp_bar", "Полоска здоровья под ником", true));
     public final BoolSetting serverRank = add(new BoolSetting("server_rank", "Донат-ранг с сервера (префикс команды)", true));
@@ -98,10 +97,10 @@ public final class NameTag extends DcModule {
 
             int pad = 4;
             int gap = 3;
-            int badgeW = dc ? font.width("DC") + 6 : 0;
-            int donorW = d != null ? font.width(d) + 6 : 0;
-            int nameW = font.width(shown);
-            int hpW = hp != null ? font.width(hp) : 0;
+            int badgeW = dc ? font.width(dev.darkcare.util.UiFont.c("DC")) + 6 : 0;
+            int donorW = d != null ? font.width(dev.darkcare.util.UiFont.c(d)) + 6 : 0;
+            int nameW = font.width(dev.darkcare.util.UiFont.c(shown));
+            int hpW = hp != null ? font.width(dev.darkcare.util.UiFont.c(hp)) : 0;
             int w = pad * 2 + nameW + (dc ? badgeW + gap : 0) + (d != null ? donorW + gap : 0) + (hp != null ? hpW + gap : 0);
             int h = 13;
             float scale = (float) Math.max(0.6, Math.min(1.1, 1.3 - dist / 40.0));
@@ -116,18 +115,18 @@ public final class NameTag extends DcModule {
             int cx = x + pad;
             if (dc) {
                 dev.darkcare.util.Draw.rrect(g, cx, y + 2, badgeW, h - 4, 4, 0x60A855F7);
-                g.drawString(font, DcUsers.badge(), cx + 3, y + 3, 0xFFFFFFFF, false);
+                g.drawString(font, dev.darkcare.util.UiFont.c(DcUsers.badge()), cx + 3, y + 3, 0xFFFFFFFF, false);
                 cx += badgeW + gap;
             }
             if (d != null) {
                 dev.darkcare.util.Draw.rrect(g, cx, y + 2, donorW, h - 4, 4, 0x60000000 | donorColor);
-                g.drawString(font, d, cx + 3, y + 3, 0xFF000000 | donorColor, false);
+                g.drawString(font, dev.darkcare.util.UiFont.c(d), cx + 3, y + 3, 0xFF000000 | donorColor, false);
                 cx += donorW + gap;
             }
-            g.drawString(font, shown, cx, y + 3, friend ? 0xFF55FF55 : 0xFFFFFFFF, true);
+            g.drawString(font, dev.darkcare.util.UiFont.c(shown), cx, y + 3, friend ? 0xFF55FF55 : 0xFFFFFFFF, true);
             cx += nameW + gap;
             if (hp != null) {
-                g.drawString(font, hp, cx, y + 3, 0xFFFF5555, false);
+                g.drawString(font, dev.darkcare.util.UiFont.c(hp), cx, y + 3, 0xFFFF5555, false);
             }
             if (hpBar.get()) {
                 float max = Math.max(1f, p.getMaxHealth());
