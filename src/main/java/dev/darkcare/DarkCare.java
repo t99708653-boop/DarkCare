@@ -41,6 +41,9 @@ public class DarkCare implements ClientModInitializer {
         ConfigManager.load();
         AccountManager.init();
         WaypointManager.load();
+        dev.darkcare.friend.FriendManager.load();
+        dev.darkcare.module.impl.EventTracker.hook();
+        DcCommands.register();
         HudWrappers.register();
 
         // Клавиша 0 открывает ClickGUI (меняется в настройках управления).
@@ -61,6 +64,9 @@ public class DarkCare implements ClientModInitializer {
 
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
             if (level.isClientSide() && player == Minecraft.getInstance().player) {
+                if (dev.darkcare.module.impl.Friends.blocksAttack(entity)) {
+                    return InteractionResult.FAIL;
+                }
                 try {
                     Modules.KILL_EFFECTS.onAttack(entity);
                     Modules.CRIT_EFFECTS.onAttack(player, entity);

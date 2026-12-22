@@ -5,6 +5,7 @@ import dev.darkcare.module.Category;
 import dev.darkcare.module.DcModule;
 import dev.darkcare.module.Modules;
 import dev.darkcare.setting.BoolSetting;
+import dev.darkcare.setting.ModeSetting;
 import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
@@ -17,35 +18,37 @@ import java.util.Set;
  * вписан в cosmetics файла users.json (кнопка внизу копирует нужную строку).
  */
 public final class Cosmetics extends DcModule {
-    public static final String[] IDS = {"hat", "wings", "pet", "glasses", "backpack"};
-
-    public final BoolSetting hat = add(new BoolSetting("hat", "Китайская шляпа", false));
-    public final BoolSetting wings = add(new BoolSetting("wings", "Крылья", false));
-    public final BoolSetting pet = add(new BoolSetting("pet", "Питомец рядом", false));
+    public final ModeSetting hat = add(new ModeSetting("hat_style", "Шляпа",
+            List.of("Нет", "Китайская", "Цилиндр", "Корона", "Колпак мага"), 0));
+    public final ModeSetting wings = add(new ModeSetting("wings_style", "Крылья",
+            List.of("Нет", "Ангельские", "Демонические", "Бабочка"), 0));
+    public final ModeSetting pet = add(new ModeSetting("pet_style", "Питомец рядом",
+            List.of("Нет", "Розовый кот", "Белая сова", "Зелёный слайм"), 0));
+    public final ModeSetting backpack = add(new ModeSetting("backpack_style", "Рюкзак",
+            List.of("Нет", "Кожаный", "Походный", "Мини"), 0));
     public final BoolSetting glasses = add(new BoolSetting("glasses", "Очки", false));
-    public final BoolSetting backpack = add(new BoolSetting("backpack", "Рюкзак", false));
     public final BoolSetting others = add(new BoolSetting("others", "Показывать косметику других игроков", true));
 
     public Cosmetics() {
-        super("cosmetics", "Косметика", "Шляпа, крылья, питомец, очки и рюкзак на вашем персонаже", Category.EFFECTS, true);
+        super("cosmetics", "Косметика", "Шляпы, крылья, питомцы, рюкзаки и очки на вашем персонаже", Category.EFFECTS, true);
     }
 
     private List<String> mine() {
         List<String> out = new ArrayList<>();
-        if (hat.get()) {
-            out.add("hat");
+        if (hat.index() > 0) {
+            out.add("hat" + hat.index());
         }
-        if (wings.get()) {
-            out.add("wings");
+        if (wings.index() > 0) {
+            out.add("wings" + wings.index());
         }
-        if (pet.get()) {
-            out.add("pet");
+        if (pet.index() > 0) {
+            out.add("pet" + pet.index());
         }
         if (glasses.get()) {
             out.add("glasses");
         }
-        if (backpack.get()) {
-            out.add("backpack");
+        if (backpack.index() > 0) {
+            out.add("backpack" + backpack.index());
         }
         return out;
     }

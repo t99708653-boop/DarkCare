@@ -44,6 +44,13 @@ public final class Modules {
     public static Cosmetics COSMETICS;
     public static ClickPearl CLICK_PEARL;
     public static ItemPhysics ITEM_PHYSICS;
+    public static NightVision NIGHT_VISION;
+    public static Friends FRIENDS;
+    public static FastBow FAST_BOW;
+    public static Trails TRAILS;
+    public static NickHide NICK_HIDE;
+    public static EventTracker EVENTS;
+    public static StretchScreen STRETCH;
 
     private Modules() {
     }

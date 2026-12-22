@@ -29,6 +29,7 @@ public final class DcUsers {
     private static volatile Set<String> users = Set.of();
     private static volatile Map<String, String> donors = Map.of();
     private static volatile Map<String, Set<String>> cosmetics = Map.of();
+    private static volatile Map<String, String> aliases = Map.of();
     private static volatile long lastFetch;
     private static volatile boolean fetching;
 
@@ -77,6 +78,17 @@ public final class DcUsers {
                         u.add(e.getKey().toLowerCase(Locale.ROOT));
                     }
                 }
+                Map<String, String> al = new HashMap<>();
+                if (root.has("aliases")) {
+                    for (var e : root.getAsJsonObject("aliases").entrySet()) {
+                        String v = e.getValue().getAsString();
+                        if (!v.isBlank() && v.length() <= 16) {
+                            al.put(e.getKey().toLowerCase(Locale.ROOT), v);
+                            u.add(e.getKey().toLowerCase(Locale.ROOT));
+                        }
+                    }
+                }
+                aliases = al;
                 cosmetics = c;
                 users = u;
                 donors = d;
@@ -97,6 +109,32 @@ public final class DcUsers {
             return true;
         }
         return users.contains(name.toLowerCase(Locale.ROOT)) || donors.containsKey(name.toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Псевдоним вместо настоящего ника или null. Свой - из модуля "Скрытие", чужие - из users.json
+     * (только если псевдоним не совпадает с ником другого игрока на сервере, чтобы нельзя было выдать себя за него).
+     */
+    public static String alias(String realName) {
+        if (realName == null) {
+            return null;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.getUser() != null && realName.equalsIgnoreCase(mc.getUser().getName())) {
+            var m = dev.darkcare.module.Modules.NICK_HIDE;
+            return m != null && m.self.get() ? m.ownAlias() : null;
+        }
+        String a = aliases.get(realName.toLowerCase(Locale.ROOT));
+        if (a == null || mc.getConnection() == null) {
+            return a;
+        }
+        for (var info : mc.getConnection().getOnlinePlayers()) {
+            String n = info.getProfile().name();
+            if (n.equalsIgnoreCase(a) && !n.equalsIgnoreCase(realName)) {
+                return null;
+            }
+        }
+        return a;
     }
 
     public static Set<String> cosmeticsOf(String name) {

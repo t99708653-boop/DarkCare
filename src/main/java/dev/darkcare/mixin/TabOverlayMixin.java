@@ -15,11 +15,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class TabOverlayMixin {
     @Inject(method = "getNameForDisplay", at = @At("RETURN"), cancellable = true, require = 0)
     private void darkcare$tab(PlayerInfo info, CallbackInfoReturnable<Component> cir) {
+        String real = info.getProfile().name();
+        Component base = cir.getReturnValue();
+        String alias = DcUsers.alias(real);
+        if (alias != null) {
+            base = Component.literal(alias).withStyle(base.getStyle());
+            cir.setReturnValue(base);
+        }
+        if (dev.darkcare.module.impl.Friends.highlighted(real)) {
+            base = Component.literal("").append(base).withColor(0x55FF55);
+            cir.setReturnValue(base);
+        }
         if (Modules.TAB == null || !Modules.TAB.isEnabled() || !Modules.TAB.badge.get()) {
             return;
         }
-        if (DcUsers.isDcUser(info.getProfile().name())) {
-            cir.setReturnValue(Component.empty().append(DcUsers.badge()).append(" ").append(cir.getReturnValue()));
+        if (DcUsers.isDcUser(real)) {
+            cir.setReturnValue(Component.empty().append(DcUsers.badge()).append(" ").append(base));
         }
     }
 }

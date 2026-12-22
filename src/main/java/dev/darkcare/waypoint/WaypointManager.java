@@ -36,7 +36,7 @@ public final class WaypointManager {
     }
 
     public static Waypoint add(String name, int x, int y, int z) {
-        if (LIST.size() >= MAX) {
+        if (LIST.stream().filter(q -> !q.auto).count() >= MAX) {
             return null;
         }
         Waypoint w = new Waypoint();
@@ -48,6 +48,28 @@ public final class WaypointManager {
         LIST.add(w);
         save();
         return w;
+    }
+
+    /** Автометка события: живёт ttlMs миллисекунд, в файл не пишется. */
+    public static Waypoint addAuto(String name, int x, int y, int z, long ttlMs) {
+        if (LIST.size() >= MAX + 20) {
+            return null;
+        }
+        Waypoint w = new Waypoint();
+        w.name = name;
+        w.x = x;
+        w.y = y;
+        w.z = z;
+        w.dim = currentDim();
+        w.auto = true;
+        w.expires = System.currentTimeMillis() + ttlMs;
+        LIST.add(w);
+        return w;
+    }
+
+    public static void purge() {
+        long now = System.currentTimeMillis();
+        LIST.removeIf(w -> w.auto && w.expires < now);
     }
 
     public static void remove(Waypoint w) {
@@ -86,6 +108,9 @@ public final class WaypointManager {
         JsonObject root = new JsonObject();
         JsonArray arr = new JsonArray();
         for (Waypoint w : LIST) {
+            if (w.auto) {
+                continue;
+            }
             JsonObject o = new JsonObject();
             o.addProperty("name", w.name);
             o.addProperty("x", w.x);

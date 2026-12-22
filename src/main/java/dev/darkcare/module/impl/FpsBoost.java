@@ -35,6 +35,9 @@ public final class FpsBoost extends DcModule {
     private static final String[] DRIPS = {"dripping_water", "dripping_lava", "dripping_obsidian_tear", "falling_water",
             "falling_lava", "landing_lava", "dripping_honey", "falling_honey", "landing_honey", "falling_nectar"};
     private static final String[] TORCH = {"flame", "small_flame", "lava"};
+    private static final String[] BLOCK_BREAK = {"block", "block_crumble", "falling_dust", "dust_pillar"};
+    private static final String[] ITEM_BREAK = {"item", "item_cobweb"};
+    private static final String[] PORTAL = {"portal", "reverse_portal", "enchant", "nautilus"};
     private static final String[] EXPLOSION = {"explosion", "explosion_emitter", "poof"};
 
     public final ModeSetting preset = add(new ModeSetting("preset", "Пресет",
@@ -55,6 +58,13 @@ public final class FpsBoost extends DcModule {
     public final BoolSetting blockDrips = add(new BoolSetting("block_drips", "Капли воды/лавы/мёда", true));
     public final BoolSetting blockTorch = add(new BoolSetting("block_torch", "Огонь факелов", false));
     public final BoolSetting blockExplosion = add(new BoolSetting("block_explosion", "Взрывы (визуал)", false));
+    public final BoolSetting noBlockBreak = add(new BoolSetting("no_block_break", "Без частиц ломания блоков", true));
+    public final BoolSetting noItemBreak = add(new BoolSetting("no_item_break", "Без частиц поломки/еды предметов", true));
+    public final BoolSetting blockPortal = add(new BoolSetting("block_portal", "Портал и зачарование", false));
+    public final BoolSetting noFire = add(new BoolSetting("no_fire", "Убрать огонь на экране", true));
+    public final BoolSetting noVsync = add(new BoolSetting("no_vsync", "Выключить вертикальную синхронизацию", true));
+    public final BoolSetting unlimited = add(new BoolSetting("unlimited_fps", "Без лимита FPS", true));
+    public final BoolSetting noMipmaps = add(new BoolSetting("no_mipmaps", "Без мипмапов (меньше памяти)", false));
     public final NumberSetting maxDistance = add(new NumberSetting("max_distance", "Дальность частиц (блоки)", 24, 6, 64, 2));
     public final NumberSetting maxPerTick = add(new NumberSetting("max_per_tick", "Лимит частиц за тик", 120, 20, 400, 10));
     public final BoolSetting adaptive = add(new BoolSetting("adaptive", "Адаптивный режим по FPS", true));
@@ -80,6 +90,9 @@ public final class FpsBoost extends DcModule {
     private boolean origAo;
     private boolean origBob;
     private double origEntity;
+    private boolean origVsync;
+    private int origFps;
+    private int origMip;
 
     public FpsBoost() {
         super("fps_boost", "FPS Boost",
@@ -139,10 +152,25 @@ public final class FpsBoost extends DcModule {
         if (preset.index() >= 2 || blockTorch.get()) {
             set.addAll(List.of(TORCH));
         }
+        if (all || noBlockBreak.get()) {
+            set.addAll(List.of(BLOCK_BREAK));
+        }
+        if (all || noItemBreak.get()) {
+            set.addAll(List.of(ITEM_BREAK));
+        }
+        if (preset.index() >= 2 || blockPortal.get()) {
+            set.addAll(List.of(PORTAL));
+        }
         if (preset.index() >= 2 || blockExplosion.get()) {
             set.addAll(List.of(EXPLOSION));
         }
         blocked = set;
+    }
+
+    /** Убирать ли огонь на экране (миксин ScreenEffectMixin). */
+    public static boolean noFireOverlay() {
+        FpsBoost m = Modules.FPS_BOOST;
+        return m != null && m.isEnabled() && m.noFire.get();
     }
 
     /** Нужно ли миксину отключить рендер осадков. */
@@ -194,6 +222,9 @@ public final class FpsBoost extends DcModule {
             o.ambientOcclusion().set(origAo);
             o.bobView().set(origBob);
             o.entityDistanceScaling().set(origEntity);
+            o.enableVsync().set(origVsync);
+            o.framerateLimit().set(origFps);
+            o.mipmapLevels().set(origMip);
         }
         applied = false;
         appliedSig = "";
@@ -203,6 +234,7 @@ public final class FpsBoost extends DcModule {
     private String signature() {
         return preset.index() + "|" + renderDist.getInt() + "|" + simDist.getInt() 
                 + "|" + noClouds.get() + "|" + noAo.get() + "|" + noBob.get() + "|" + entityScale.get()
+                + "|" + noVsync.get() + "|" + unlimited.get() + "|" + noMipmaps.get()
                 + "|" + particleMode.index() + "|" + noShadows.get() + "|" + lowBlend.get();
     }
 
@@ -222,6 +254,9 @@ public final class FpsBoost extends DcModule {
             origAo = o.ambientOcclusion().get();
             origBob = o.bobView().get();
             origEntity = o.entityDistanceScaling().get();
+            origVsync = o.enableVsync().get();
+            origFps = o.framerateLimit().get();
+            origMip = o.mipmapLevels().get();
             applied = true;
             appliedSig = "";
         }
@@ -270,6 +305,9 @@ public final class FpsBoost extends DcModule {
         o.bobView().set(bob ? false : origBob);
         o.entityDistanceScaling().set(Math.min(origEntity, ent));
         o.particles().set(particles);
+        o.enableVsync().set(p != 0 || noVsync.get() ? false : origVsync);
+        o.framerateLimit().set(p != 0 || unlimited.get() ? 260 : origFps);
+        o.mipmapLevels().set(p >= 2 || noMipmaps.get() ? 0 : origMip);
         o.entityShadows().set(p != 0 || noShadows.get() ? false : origShadows);
         o.biomeBlendRadius().set(p != 0 || lowBlend.get() ? Math.min(origBlend, p >= 2 ? 0 : 1) : origBlend);
     }

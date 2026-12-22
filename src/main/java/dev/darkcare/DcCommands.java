@@ -1,0 +1,48 @@
+package dev.darkcare;
+
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import dev.darkcare.friend.FriendManager;
+import dev.darkcare.module.impl.Friends;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+
+import java.util.List;
+
+/** Команды чата: /dc friend add|remove|list. */
+public final class DcCommands {
+    private DcCommands() {
+    }
+
+    public static void register() {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
+                dispatcher.register(ClientCommandManager.literal("dc")
+                        .then(ClientCommandManager.literal("friend")
+                                .then(ClientCommandManager.literal("add")
+                                        .then(ClientCommandManager.argument("name", StringArgumentType.word())
+                                                .executes(c -> add(c))))
+                                .then(ClientCommandManager.literal("remove")
+                                        .then(ClientCommandManager.argument("name", StringArgumentType.word())
+                                                .executes(c -> remove(c))))
+                                .then(ClientCommandManager.literal("list").executes(c -> list())))));
+    }
+
+    private static int add(CommandContext<FabricClientCommandSource> c) {
+        String n = StringArgumentType.getString(c, "name");
+        Friends.say(FriendManager.add(n) ? n + " добавлен в друзья" : n + " уже в друзьях");
+        return 1;
+    }
+
+    private static int remove(CommandContext<FabricClientCommandSource> c) {
+        String n = StringArgumentType.getString(c, "name");
+        Friends.say(FriendManager.remove(n) ? n + " удалён из друзей" : n + " не найден");
+        return 1;
+    }
+
+    private static int list() {
+        List<String> all = FriendManager.all();
+        Friends.say(all.isEmpty() ? "Друзей нет" : "Друзья: " + String.join(", ", all));
+        return 1;
+    }
+}

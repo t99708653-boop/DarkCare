@@ -15,7 +15,10 @@
     "PlayerNameMixin",
     "TabOverlayMixin",
     "ItemEntityRendererMixin",
-    "AvatarRendererMixin"
+    "AvatarRendererMixin",
+    "StretchMixin",
+    "ScreenEffectMixin",
+    "ItemStateMixin"
   ],
   "injectors": {
     "defaultRequire": 0

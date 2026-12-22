@@ -28,6 +28,15 @@ public final class NameTag extends DcModule {
         String name = p.getGameProfile().name();
         MutableComponent out = Component.empty();
         boolean any = false;
+        String alias = DcUsers.alias(name);
+        if (alias != null) {
+            original = Component.literal(alias).withStyle(original.getStyle());
+            any = true;
+        }
+        if (Friends.highlighted(name)) {
+            original = Component.literal("").append(original).withColor(0x55FF55);
+            any = true;
+        }
         if (m.badge.get() && DcUsers.isDcUser(name)) {
             out.append(DcUsers.badge()).append(Component.literal(" ").withColor(0x777777));
             any = true;

@@ -8,4 +8,7 @@ public final class Waypoint {
     public int z;
     public String dim = "";
     public boolean visible = true;
+    /** Метка создана автоматически (событие сервера): не сохраняется в файл. */
+    public boolean auto;
+    public long expires;
 }

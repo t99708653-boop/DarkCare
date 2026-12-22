@@ -3,6 +3,7 @@ package dev.darkcare.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.darkcare.module.impl.ItemPhysics;
+import dev.darkcare.util.DcItemState;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.ItemEntityRenderer;
 import net.minecraft.client.renderer.entity.state.ItemEntityRenderState;
@@ -31,17 +32,32 @@ public abstract class ItemEntityRendererMixin {
         return ItemPhysics.active() ? bob * 6.2831855f : ItemEntity.getSpin(age, bob);
     }
 
+    @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/item/ItemEntity;Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;F)V",
+            at = @At("TAIL"), require = 0)
+    private void darkcare$extract(ItemEntity entity, ItemEntityRenderState state, float partial, CallbackInfo ci) {
+        if (state instanceof DcItemState s) {
+            s.darkcare$setAirborne(!entity.onGround() && !entity.isInWater());
+        }
+    }
+
     @Inject(method = "submit(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/client/renderer/entity/ItemEntityRenderer;submitMultipleFromCount(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/ItemClusterRenderState;Lnet/minecraft/util/RandomSource;)V"),
             require = 0)
     private void darkcare$flat(ItemEntityRenderState state, PoseStack pose, SubmitNodeCollector collector,
                                CameraRenderState camera, CallbackInfo ci) {
-        if (!ItemPhysics.lieFlat()) {
+        if (!ItemPhysics.active()) {
             return;
         }
+        boolean air = state instanceof DcItemState d && d.darkcare$airborne();
         AABB box = state.item.getModelBoundingBox();
-        if (box.getZsize() < 0.1) {
+        boolean flatItem = box.getZsize() < 0.1;
+        if (air) {
+            // в полёте предмет кувыркается
+            pose.mulPose(Axis.XP.rotationDegrees(state.ageInTicks * 22.0f));
+            return;
+        }
+        if (flatItem && ItemPhysics.lieFlat()) {
             pose.translate(0.0f, (float) (box.minY - 0.03), 0.0f);
             pose.mulPose(Axis.XP.rotationDegrees(90.0f));
         }

@@ -57,6 +57,13 @@ public final class ModuleManager {
         Modules.COSMETICS = reg(new Cosmetics());
         Modules.CLICK_PEARL = reg(new ClickPearl());
         Modules.ITEM_PHYSICS = reg(new ItemPhysics());
+        Modules.NIGHT_VISION = reg(new NightVision());
+        Modules.FRIENDS = reg(new Friends());
+        Modules.FAST_BOW = reg(new FastBow());
+        Modules.TRAILS = reg(new Trails());
+        Modules.NICK_HIDE = reg(new NickHide());
+        Modules.EVENTS = reg(new EventTracker());
+        Modules.STRETCH = reg(new StretchScreen());
         Modules.THEME = reg(new GuiTheme());
     }
 

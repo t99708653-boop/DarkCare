@@ -13,6 +13,8 @@ import dev.darkcare.module.impl.GuiTheme;
 import dev.darkcare.setting.BoolSetting;
 import dev.darkcare.setting.ModeSetting;
 import dev.darkcare.setting.NumberSetting;
+import dev.darkcare.setting.TextSetting;
+import dev.darkcare.friend.FriendManager;
 import dev.darkcare.setting.Setting;
 import dev.darkcare.util.KeyNames;
 import dev.darkcare.waypoint.Waypoint;
@@ -56,7 +58,7 @@ public final class ClickGuiScreen extends Screen {
     private static final int GOOD = 0xFF7CE0A0;
     private static final int BAD = 0xFFE07C7C;
 
-    private enum Kind { MODULES, MACROS, WAYPOINTS, ACCOUNTS }
+    private enum Kind { MODULES, MACROS, WAYPOINTS, FRIENDS, ACCOUNTS }
 
     private record Tab(String title, Category category, Kind kind) {
     }
@@ -69,6 +71,7 @@ public final class ClickGuiScreen extends Screen {
         }
         TABS.add(new Tab("Макросы", null, Kind.MACROS));
         TABS.add(new Tab("Метки", null, Kind.WAYPOINTS));
+        TABS.add(new Tab("Друзья", null, Kind.FRIENDS));
         TABS.add(new Tab("Профиль", null, Kind.ACCOUNTS));
     }
 
@@ -381,6 +384,7 @@ public final class ClickGuiScreen extends Screen {
                 case MODULES -> buildModules(out, ModuleManager.byCategory(tab.category()), top);
                 case MACROS -> buildMacros(out, top);
                 case WAYPOINTS -> buildWaypoints(out, top);
+                case FRIENDS -> buildFriends(out, top);
                 case ACCOUNTS -> buildAccounts(out, top);
             };
         }
@@ -551,6 +555,13 @@ public final class ClickGuiScreen extends Screen {
                 });
             } else if (s instanceof NumberSetting ns) {
                 y = addSlider(out, y, ns);
+            } else if (s instanceof TextSetting ts) {
+                TextRef ref = TEXT_REFS.computeIfAbsent(ts, k -> new TextRef(ts::get, ts::set, ts.max, 0));
+                y = addRow(out, y, 26, "", (g, el, mx, my) -> {
+                    int fx = el.x + el.w / 2 - 20;
+                    text(g, fit(ts.name, fx - el.x - 12), el.x + 9, el.y + 9, TEXT);
+                    field(g, fx, el.y + 3, el.x + el.w - fx - 4, 20, ts.get(), ts.hint, focus != null && focus.get() == ref.get());
+                }, (mx, my, b) -> focus = ref);
             }
         }
         if (m.actionLabel() != null) {
@@ -777,6 +788,86 @@ public final class ClickGuiScreen extends Screen {
         }, 100, 0));
     }
 
+
+    // --- друзья
+
+    private static final Map<TextSetting, TextRef> TEXT_REFS = new HashMap<>();
+    private static String friendInput = "";
+    private static final TextRef FRIEND = new TextRef(() -> friendInput, v -> friendInput = v, 16, 1);
+
+    private int buildFriends(List<El> out, int top) {
+        int y = top;
+        El info = new El() {
+            @Override
+            void draw(GuiGraphics g, int mx, int my) {
+                List<FormattedCharSequence> lines = font.split(Component.literal(
+                        "Друзей нельзя ударить. Также: команда /dc friend add ник или клавиша на игрока под прицелом "
+                                + "(задаётся в настройках функции Друзья)."), w);
+                for (int i = 0; i < lines.size(); i++) {
+                    g.drawString(font, lines.get(i), x, y + i * 10, al(DIM));
+                }
+            }
+        };
+        info.x = cx;
+        info.y = y;
+        info.w = cw;
+        info.h = 34;
+        out.add(info);
+        y += 40;
+
+        El add = new El() {
+            @Override
+            void draw(GuiGraphics g, int mx, int my) {
+                field(g, x, y, w - 92, h, friendInput, "ник друга", focus != null && focus.get() == FRIEND.get());
+                button(g, x + w - 86, y, 86, h, "Добавить", inside(mx, my) && mx >= x + w - 86, true);
+            }
+
+            @Override
+            boolean click(double mx, double my, int btn) {
+                if (mx >= x + w - 86) {
+                    if (!friendInput.isBlank()) {
+                        FriendManager.add(friendInput.trim());
+                        friendInput = "";
+                    }
+                } else {
+                    focus = FRIEND;
+                }
+                return true;
+            }
+        };
+        add.x = cx;
+        add.y = y;
+        add.w = cw;
+        add.h = 22;
+        out.add(add);
+        y += 27;
+
+        for (String name : FriendManager.all()) {
+            El row = new El() {
+                @Override
+                void draw(GuiGraphics g, int mx, int my) {
+                    rrect(g, x, y, w, h, 5, CARD);
+                    text(g, fit(name, w - 40), x + 9, y + 7, GOOD);
+                    button(g, x + w - 24, y + 3, 18, 16, "x", inside(mx, my) && mx >= x + w - 24, false);
+                }
+
+                @Override
+                boolean click(double mx, double my, int btn) {
+                    if (mx >= x + w - 24) {
+                        FriendManager.remove(name);
+                    }
+                    return true;
+                }
+            };
+            row.x = cx;
+            row.y = y;
+            row.w = cw;
+            row.h = 22;
+            out.add(row);
+            y += 27;
+        }
+        return y;
+    }
 
     // --- метки
 
