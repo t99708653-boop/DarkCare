@@ -8,6 +8,9 @@ public final class NewsData {
     }
 
     public static final List<Entry> ENTRIES = List.of(
+            new Entry("1.9.0", List.of(
+                    "Косметика переделана в 3D-стиле Minecraft: пиксельные текстуры, ступенчатые крылья, кубические питомцы",
+                    "Свою косметику теперь видно, даже если ник был сменён в игре")),
             new Entry("1.8.0", List.of(
                     "Исправлен чат: убрана невидимая метка, Enter и стрелка вверх больше не открывают редактор HUD",
                     "Шрифт клиента: Minecraft, iOS-стиль (Inter), Material (Roboto) в «Теме окна»",

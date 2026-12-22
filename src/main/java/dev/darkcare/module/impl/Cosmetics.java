@@ -53,6 +53,18 @@ public final class Cosmetics extends DcModule {
         return out;
     }
 
+    /** Косметика для игрока-сущности: свой персонаж определяется по сущности, а не по нику (ник мог смениться). */
+    public static Set<String> forPlayer(net.minecraft.client.player.AbstractClientPlayer p) {
+        Cosmetics m = Modules.COSMETICS;
+        if (m == null || !m.isEnabled()) {
+            return Set.of();
+        }
+        if (p == Minecraft.getInstance().player) {
+            return Set.copyOf(m.mine());
+        }
+        return m.others.get() ? DcUsers.cosmeticsOf(p.getGameProfile().name()) : Set.of();
+    }
+
     /** Список косметики, которую нужно нарисовать на игроке с таким ником. */
     public static Set<String> forPlayer(String name) {
         Cosmetics m = Modules.COSMETICS;
