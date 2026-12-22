@@ -95,29 +95,20 @@ public class DarkCare implements ClientModInitializer {
         // Кнопка в чате (чуть выше строки ввода): редактор расположения HUD
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (screen instanceof ChatScreen) {
-                Screens.getButtons(screen).add(new Button(width - 88, height - 32, 84, 14,
-                        Component.literal("DarkCare: HUD"), b -> client.setScreen(new HudEditorScreen(null)),
-                        Button.DEFAULT_NARRATION) {
-                    // не берёт фокус: Enter, стрелки и Tab остаются у строки ввода чата
-                    @Override
-                    public void setFocused(boolean focused) {
-                    }
-
-                    @Override
-                    public boolean isFocused() {
+                // рисуем и ловим клик сами: виджет в чате мог перехватывать Enter, стрелки и Tab
+                int bx = width - 88;
+                int by = height - 32;
+                net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register((scr, g, mx, my, dt) -> {
+                    boolean hover = mx >= bx && mx < bx + 84 && my >= by && my < by + 14;
+                    dev.darkcare.util.Draw.rrect(g, bx, by, 84, 14, 4, hover ? 0xFF8B5CF6 : 0xE022222C);
+                    g.drawString(client.font, dev.darkcare.util.UiFont.c("DarkCare: HUD"), bx + 6, by + 3, 0xFFFFFFFF);
+                });
+                net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseClick(screen).register((scr, click) -> {
+                    if (click.button() == 0 && click.x() >= bx && click.x() < bx + 84 && click.y() >= by && click.y() < by + 14) {
+                        client.setScreen(new HudEditorScreen(null));
                         return false;
                     }
-
-                    @Override
-                    public net.minecraft.client.gui.ComponentPath nextFocusPath(
-                            net.minecraft.client.gui.navigation.FocusNavigationEvent event) {
-                        return null;
-                    }
-
-                    @Override
-                    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-                        return false;
-                    }
+                    return true;
                 });
             }
         });
