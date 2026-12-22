@@ -18,6 +18,13 @@ public final class DcCommands {
     public static void register() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
                 dispatcher.register(ClientCommandManager.literal("dc")
+                        .then(ClientCommandManager.literal("debug").executes(c -> {
+                            Friends.say("Косметика: слоёв " + dev.darkcare.cosmetic.CosmeticLayer.created
+                                    + ", вызовов " + dev.darkcare.cosmetic.CosmeticLayer.submitted
+                                    + ", нарисовано наборов " + dev.darkcare.cosmetic.CosmeticLayer.drawn
+                                    + ", ошибка: " + dev.darkcare.cosmetic.CosmeticLayer.lastError);
+                            return 1;
+                        }))
                         .then(ClientCommandManager.literal("friend")
                                 .then(ClientCommandManager.literal("add")
                                         .then(ClientCommandManager.argument("name", StringArgumentType.word())

@@ -37,6 +37,23 @@ public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerMo
     }
 
     private static Map<String, List<Piece>> sets;
+    public static int created;
+    public static int submitted;
+    public static int drawn;
+    public static String lastError = "нет";
+    private static boolean reported;
+
+    /** Регистрирует слой у всех рендереров игроков через Fabric API. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void register() {
+        net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
+                (entityType, renderer, helper, context) -> {
+                    if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer) {
+                        helper.register(new CosmeticLayer((RenderLayerParent) renderer));
+                        created++;
+                    }
+                });
+    }
 
     public CosmeticLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
         super(parent);
@@ -170,6 +187,7 @@ public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerMo
     @Override
     public void submit(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state,
                        float yRot, float xRot) {
+        submitted++;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || state.isInvisible) {
             return;
@@ -192,6 +210,7 @@ public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerMo
                     continue;
                 }
                 String id = norm(raw);
+                drawn++;
                 List<Piece> pieces = sets.get(id);
                 if (pieces == null) {
                     continue;
@@ -204,7 +223,12 @@ public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerMo
                 }
             }
         } catch (Throwable ex) {
-            DarkCare.LOGGER.debug("Косметика: {}", ex.toString());
+            lastError = ex.toString();
+            DarkCare.LOGGER.error("Косметика", ex);
+            if (!reported) {
+                reported = true;
+                dev.darkcare.module.impl.Friends.say("Ошибка косметики: " + ex);
+            }
         }
     }
 

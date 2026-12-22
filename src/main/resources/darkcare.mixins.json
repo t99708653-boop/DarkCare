@@ -15,10 +15,15 @@
     "PlayerNameMixin",
     "TabOverlayMixin",
     "ItemEntityRendererMixin",
-    "AvatarRendererMixin",
     "StretchMixin",
     "ScreenEffectMixin",
-    "ItemStateMixin"
+    "ItemStateMixin",
+    "CameraMixin",
+    "KeyboardInputMixin",
+    "EntityTurnMixin",
+    "FishingHookAccessor",
+    "ContainerScreenMixin",
+    "NameShowMixin"
   ],
   "injectors": {
     "defaultRequire": 0

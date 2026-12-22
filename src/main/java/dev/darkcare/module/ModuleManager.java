@@ -64,6 +64,10 @@ public final class ModuleManager {
         Modules.NICK_HIDE = reg(new NickHide());
         Modules.EVENTS = reg(new EventTracker());
         Modules.STRETCH = reg(new StretchScreen());
+        Modules.FREECAM = reg(new FreeCam());
+        Modules.AUTO_FARM = reg(new AutoFarm());
+        Modules.AUTO_FISH = reg(new AutoFish());
+        Modules.SHULKER_PEEK = reg(new ShulkerPeek());
         Modules.THEME = reg(new GuiTheme());
     }
 

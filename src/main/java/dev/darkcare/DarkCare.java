@@ -44,6 +44,8 @@ public class DarkCare implements ClientModInitializer {
         dev.darkcare.friend.FriendManager.load();
         dev.darkcare.module.impl.EventTracker.hook();
         DcCommands.register();
+        dev.darkcare.cosmetic.CosmeticLayer.register();
+        dev.darkcare.badge.DcUsers.hook();
         HudWrappers.register();
 
         // Клавиша 0 открывает ClickGUI (меняется в настройках управления).

@@ -3,6 +3,7 @@ package dev.darkcare.hud;
 import dev.darkcare.Compat;
 import dev.darkcare.DarkCare;
 import dev.darkcare.module.Modules;
+import dev.darkcare.util.Draw;
 import dev.darkcare.module.impl.ChatAnim;
 import dev.darkcare.module.impl.GuiTheme;
 import dev.darkcare.module.impl.HotbarMod;
@@ -50,7 +51,7 @@ public final class HudWrappers {
     private static void hotbar(GuiGraphics g, DeltaTracker dt, HudElement prev) {
         HotbarMod m = Modules.HOTBAR;
         Minecraft mc = Minecraft.getInstance();
-        if (m == null || !m.isEnabled() || m.style.index() == 2 || mc.player == null || mc.options.hideGui) {
+        if (m == null || !m.isEnabled() || m.style.index() == 4 || mc.player == null || mc.options.hideGui) {
             safe(prev, g, dt);
             return;
         }
@@ -69,10 +70,18 @@ public final class HudWrappers {
         int h = mc.getWindow().getGuiScaledHeight();
         int x0 = w / 2 - 91;
         int y0 = h - 22;
-        int bg = m.style.index() == 0 ? 0xC00E0E12 : 0x70101018;
+        int style = m.style.index();
+        boolean round = style == 2 || style == 3;
+        int r = (int) m.radius.get();
+        int bg = style == 0 ? 0xC00E0E12 : style == 1 ? 0x70101018 : style == 2 ? 0xD00E0E12 : 0x6A14141C;
         int accent = GuiTheme.accent();
-        g.fill(x0, y0, x0 + 182, y0 + 22, bg);
-        g.fill(x0, y0 + 21, x0 + 182, y0 + 22, accent);
+        if (round) {
+            Draw.rrect(g, x0 - 3, y0 - 2, 188, 26, r + 1, (accent & 0xFFFFFF) | 0x50000000);
+            Draw.rrect(g, x0 - 2, y0 - 1, 186, 24, r, bg);
+        } else {
+            g.fill(x0, y0, x0 + 182, y0 + 22, bg);
+            g.fill(x0, y0 + 21, x0 + 182, y0 + 22, accent);
+        }
 
         int sel = p.getInventory().getSelectedSlot();
         float target = x0 + sel * 20;
@@ -84,8 +93,12 @@ public final class HudWrappers {
             selX = target;
         }
         int sx = Math.round(selX);
-        g.fill(sx, y0, sx + 22, y0 + 22, (accent & 0xFFFFFF) | 0x55000000);
-        g.fill(sx, y0, sx + 22, y0 + 1, accent);
+        if (round) {
+            Draw.rrect(g, sx, y0, 22, 22, Math.max(3, r - 2), (accent & 0xFFFFFF) | 0x66000000);
+        } else {
+            g.fill(sx, y0, sx + 22, y0 + 22, (accent & 0xFFFFFF) | 0x55000000);
+            g.fill(sx, y0, sx + 22, y0 + 1, accent);
+        }
 
         for (int i = 0; i < 9; i++) {
             ItemStack st = p.getInventory().getItem(i);
@@ -100,8 +113,12 @@ public final class HudWrappers {
             if (!off.isEmpty()) {
                 boolean left = p.getMainArm() == HumanoidArm.RIGHT;
                 int ox = left ? x0 - 28 : x0 + 182 + 6;
-                g.fill(ox - 3, y0, ox + 19 + 3, y0 + 22, bg);
-                g.fill(ox - 3, y0 + 21, ox + 22, y0 + 22, accent);
+                if (round) {
+                    Draw.rrect(g, ox - 3, y0 - 1, 28, 24, r, bg);
+                } else {
+                    g.fill(ox - 3, y0, ox + 19 + 3, y0 + 22, bg);
+                    g.fill(ox - 3, y0 + 21, ox + 22, y0 + 22, accent);
+                }
                 g.renderItem(off, ox, y0 + 3);
                 g.renderItemDecorations(mc.font, off, ox, y0 + 3);
             }

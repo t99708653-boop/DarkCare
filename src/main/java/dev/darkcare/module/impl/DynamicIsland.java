@@ -29,11 +29,24 @@ public final class DynamicIsland extends DcModule {
     private int lastPeriod = -1;
     private int lastWeather = -1;
     private String notice = "";
+    private int noticeColor = -1;
     private long noticeUntil;
 
     public DynamicIsland() {
         super("dynamic_island", "Dynamic Island", "Плашка сверху: время, время суток, погода и FPS", Category.HUD, true);
         movable = true;
+    }
+
+    /** Показывает уведомление в острове; если остров выключен, пишет в чат. */
+    public static void push(String text, int color) {
+        DynamicIsland d = Modules.DYNAMIC_ISLAND;
+        if (d != null && d.isEnabled()) {
+            d.notice = text;
+            d.noticeColor = color;
+            d.noticeUntil = System.currentTimeMillis() + 4000;
+        } else {
+            Friends.say(text);
+        }
     }
 
     /** true, если FPS показывает остров (тогда его не дублируют ватермарк и инфо-панель). */
@@ -66,10 +79,12 @@ public final class DynamicIsland extends DcModule {
                     case 2 -> "Закат";
                     default -> "Наступила ночь";
                 };
+                noticeColor = -1;
                 noticeUntil = now + 3000;
             }
             if (lastWeather >= 0 && wState != lastWeather) {
                 notice = wState == 0 ? "Погода прояснилась" : wState == 1 ? "Начался дождь" : "Началась гроза";
+                noticeColor = -1;
                 noticeUntil = now + 3000;
             }
         }
@@ -132,7 +147,7 @@ public final class DynamicIsland extends DcModule {
             }
         }
         if (showNotice) {
-            g.drawString(mc.font, notice, x + (w - mc.font.width(notice)) / 2, y + 17, GuiTheme.accent());
+            g.drawString(mc.font, notice, x + (w - mc.font.width(notice)) / 2, y + 17, noticeColor != -1 ? noticeColor : GuiTheme.accent());
         }
     }
 }

@@ -51,6 +51,10 @@ public final class Modules {
     public static NickHide NICK_HIDE;
     public static EventTracker EVENTS;
     public static StretchScreen STRETCH;
+    public static FreeCam FREECAM;
+    public static AutoFarm AUTO_FARM;
+    public static AutoFish AUTO_FISH;
+    public static ShulkerPeek SHULKER_PEEK;
 
     private Modules() {
     }

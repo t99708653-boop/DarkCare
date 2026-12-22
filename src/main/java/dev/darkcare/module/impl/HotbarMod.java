@@ -9,7 +9,8 @@ import java.util.List;
 
 /** Свой хотбар. Отрисовка в HudWrappers. */
 public final class HotbarMod extends DcModule {
-    public final ModeSetting style = add(new ModeSetting("style", "Стиль", List.of("Тёмный", "Прозрачный", "Ванильный"), 0));
+    public final ModeSetting style = add(new ModeSetting("style", "Стиль", List.of("Тёмный", "Прозрачный", "Скруглённый", "Скруглённый стекло", "Ванильный"), 0));
+    public final dev.darkcare.setting.NumberSetting radius = add(new dev.darkcare.setting.NumberSetting("radius", "Скругление (для скруглённых)", 8, 2, 11, 1));
     public final BoolSetting smooth = add(new BoolSetting("smooth", "Плавное выделение слота", true));
     public final BoolSetting offhand = add(new BoolSetting("offhand", "Показывать вторую руку", true));
 

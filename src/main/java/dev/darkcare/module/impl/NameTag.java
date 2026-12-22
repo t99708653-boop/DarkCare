@@ -13,10 +13,94 @@ import net.minecraft.network.chat.MutableComponent;
 public final class NameTag extends DcModule {
     public final BoolSetting badge = add(new BoolSetting("badge", "Значок DC у обладателей клиента", true));
     public final BoolSetting donor = add(new BoolSetting("donor", "Донат-статус", true));
+    public final BoolSetting plate = add(new BoolSetting("plate", "Скруглённое поле ника (вместо ванильного)", true));
+    public final BoolSetting through = add(new BoolSetting("through", "Показывать сквозь стены", false));
+    public final BoolSetting mark = add(new BoolSetting("mark", "Невидимая метка клиента в моих сообщениях чата", true));
     public final BoolSetting health = add(new BoolSetting("health", "Здоровье рядом с ником", false));
 
     public NameTag() {
         super("name_tag", "NameTag", "Значок DC, донат и здоровье в поле имени над игроком", Category.EFFECTS, true);
+    }
+
+    /** Рисуется ли своё скруглённое поле (тогда ванильное скрыто). */
+    public static boolean customPlate() {
+        NameTag m = Modules.NAME_TAG;
+        return m != null && m.isEnabled() && m.plate.get();
+    }
+
+    @Override
+    public void onHud(net.minecraft.client.gui.GuiGraphics g, net.minecraft.client.DeltaTracker dt, net.minecraft.client.Minecraft mc) {
+        if (!plate.get() || mc.level == null || mc.player == null) {
+            return;
+        }
+        net.minecraft.client.Camera cam = mc.gameRenderer.getMainCamera();
+        net.minecraft.world.phys.Vec3 cp = cam.position();
+        float pt = dt.getGameTimeDeltaPartialTick(false);
+        boolean thirdPerson = cam.isDetached();
+        double fov = mc.options.fov().get();
+        int sw = g.guiWidth();
+        int sh = g.guiHeight();
+        var font = mc.font;
+        for (AbstractClientPlayer p : mc.level.players()) {
+            if ((p == mc.player && !thirdPerson) || p.isInvisible() || p.isSpectator()) {
+                continue;
+            }
+            double dist = p.distanceTo(mc.player);
+            if (dist > 64) {
+                continue;
+            }
+            if (!through.get() && p != mc.player && !mc.player.hasLineOfSight(p)) {
+                continue;
+            }
+            net.minecraft.world.phys.Vec3 pos = p.getPosition(pt);
+            double[] s = dev.darkcare.util.Projection.project(cp.x, cp.y, cp.z, cam.yRot(), cam.xRot(), fov, sw, sh,
+                    pos.x, pos.y + p.getBbHeight() + 0.45, pos.z);
+            if (s == null) {
+                continue;
+            }
+            String name = p.getGameProfile().name();
+            String alias = DcUsers.alias(name);
+            String shown = alias != null ? alias : name;
+            boolean friend = Friends.highlighted(name);
+            boolean dc = badge.get() && DcUsers.isDcUser(name);
+            String d = donor.get() ? DcUsers.donor(name) : null;
+            String hp = health.get() ? Math.round(p.getHealth() + p.getAbsorptionAmount()) + "\u2764" : null;
+
+            int pad = 4;
+            int gap = 3;
+            int badgeW = dc ? font.width("DC") + 6 : 0;
+            int donorW = d != null ? font.width(d) + 6 : 0;
+            int nameW = font.width(shown);
+            int hpW = hp != null ? font.width(hp) : 0;
+            int w = pad * 2 + nameW + (dc ? badgeW + gap : 0) + (d != null ? donorW + gap : 0) + (hp != null ? hpW + gap : 0);
+            int h = 13;
+            float scale = (float) Math.max(0.6, Math.min(1.1, 1.3 - dist / 40.0));
+            g.pose().pushMatrix();
+            g.pose().translate((float) s[0], (float) s[1]);
+            g.pose().scale(scale, scale);
+            int x = -w / 2;
+            int y = -h - 2;
+            int border = friend ? 0x8055FF55 : 0x70A855F7;
+            dev.darkcare.util.Draw.rrect(g, x - 1, y - 1, w + 2, h + 2, 7, border);
+            dev.darkcare.util.Draw.rrect(g, x, y, w, h, 6, 0xD0101018);
+            int cx = x + pad;
+            if (dc) {
+                dev.darkcare.util.Draw.rrect(g, cx, y + 2, badgeW, h - 4, 4, 0x60A855F7);
+                g.drawString(font, DcUsers.badge(), cx + 3, y + 3, 0xFFFFFFFF, false);
+                cx += badgeW + gap;
+            }
+            if (d != null) {
+                dev.darkcare.util.Draw.rrect(g, cx, y + 2, donorW, h - 4, 4, 0x60FFC857);
+                g.drawString(font, d, cx + 3, y + 3, 0xFFFFC857, false);
+                cx += donorW + gap;
+            }
+            g.drawString(font, shown, cx, y + 3, friend ? 0xFF55FF55 : 0xFFFFFFFF, true);
+            cx += nameW + gap;
+            if (hp != null) {
+                g.drawString(font, hp, cx, y + 3, 0xFFFF5555, false);
+            }
+            g.pose().popMatrix();
+        }
     }
 
     /** Вызывается миксином: возвращает украшенное имя или null, если менять не нужно. */

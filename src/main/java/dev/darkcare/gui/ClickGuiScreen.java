@@ -15,6 +15,7 @@ import dev.darkcare.setting.ModeSetting;
 import dev.darkcare.setting.NumberSetting;
 import dev.darkcare.setting.TextSetting;
 import dev.darkcare.friend.FriendManager;
+import dev.darkcare.module.impl.Friends;
 import dev.darkcare.setting.Setting;
 import dev.darkcare.util.KeyNames;
 import dev.darkcare.waypoint.Waypoint;
@@ -847,7 +848,10 @@ public final class ClickGuiScreen extends Screen {
                 @Override
                 void draw(GuiGraphics g, int mx, int my) {
                     rrect(g, x, y, w, h, 5, CARD);
-                    text(g, fit(name, w - 40), x + 9, y + 7, GOOD);
+                    boolean on = Friends.online(name);
+                    rrect(g, x + 9, y + 8, 6, 6, 3, on ? GOOD : 0xFF666677);
+                    text(g, fit(name, w - 120), x + 21, y + 7, on ? GOOD : TEXT);
+                    textRight(g, on ? "в сети" : "не в сети", x + w - 32, y + 7, on ? GOOD : DIM);
                     button(g, x + w - 24, y + 3, 18, 16, "x", inside(mx, my) && mx >= x + w - 24, false);
                 }
 

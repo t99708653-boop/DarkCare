@@ -30,10 +30,46 @@ public final class DcUsers {
     private static volatile Map<String, String> donors = Map.of();
     private static volatile Map<String, Set<String>> cosmetics = Map.of();
     private static volatile Map<String, String> aliases = Map.of();
+    /** Ники, у которых замечена невидимая метка клиента в сообщениях чата (до конца сессии). */
+    private static final Set<String> SEEN = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static final String MARK = "\u200B\u200C\u200D\u200B";
+    private static boolean hooked;
     private static volatile long lastFetch;
     private static volatile boolean fetching;
 
     private DcUsers() {
+    }
+
+    /** Подключает невидимую метку: свои сообщения помечаются, чужие с меткой - запоминаются. */
+    public static void hook() {
+        if (hooked) {
+            return;
+        }
+        hooked = true;
+        net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.MODIFY_CHAT.register(msg -> {
+            var m = dev.darkcare.module.Modules.NAME_TAG;
+            return m != null && m.isEnabled() && m.mark.get() && !msg.contains(MARK) ? msg + MARK : msg;
+        });
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, time) -> {
+            if (sender != null && message.getString().contains(MARK)) {
+                SEEN.add(sender.name().toLowerCase(Locale.ROOT));
+            }
+        });
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            String t = message.getString();
+            Minecraft mc = Minecraft.getInstance();
+            if (overlay || !t.contains(MARK) || mc.getConnection() == null) {
+                return;
+            }
+            for (var info : mc.getConnection().getOnlinePlayers()) {
+                String n = info.getProfile().name();
+                int i = t.indexOf(n);
+                if (i >= 0 && i < t.indexOf(MARK)) {
+                    SEEN.add(n.toLowerCase(Locale.ROOT));
+                    return;
+                }
+            }
+        });
     }
 
     public static void tick() {
@@ -108,7 +144,7 @@ public final class DcUsers {
         if (mc.getUser() != null && name.equalsIgnoreCase(mc.getUser().getName())) {
             return true;
         }
-        return users.contains(name.toLowerCase(Locale.ROOT)) || donors.containsKey(name.toLowerCase(Locale.ROOT));
+        return SEEN.contains(name.toLowerCase(Locale.ROOT)) || users.contains(name.toLowerCase(Locale.ROOT)) || donors.containsKey(name.toLowerCase(Locale.ROOT));
     }
 
     /**
