@@ -24,7 +24,7 @@ import java.util.Set;
  * загрузки клиент получить не может: сервер их не присылает.
  */
 public final class FriendTracker extends DcModule {
-    public final BoolSetting mark = add(new BoolSetting("mark", "Метка на последней позиции друга", true));
+    public final BoolSetting mark = add(new BoolSetting("mark", "Спрашивать, ставить ли метку на последней позиции друга", true));
     public final BoolSetting chat = add(new BoolSetting("chat", "Писать координаты в чат, когда друг пропал из зоны", false));
 
     private record Seen(String name, int x, int y, int z, long at) {
@@ -32,12 +32,51 @@ public final class FriendTracker extends DcModule {
 
     private final Map<String, Seen> last = new HashMap<>();
     private final Map<String, Waypoint> marks = new HashMap<>();
+    private final Map<String, Seen> pending = new HashMap<>();
+    private String lastPending;
     private final Set<String> inRange = new HashSet<>();
     private final Set<String> prevRange = new HashSet<>();
 
     public FriendTracker() {
         super("friend_tracker", "Координаты друзей", "XYZ и расстояние до друзей рядом и их последняя позиция", Category.UTILITY, true);
         movable = true;
+    }
+
+    private static void askMark(Seen s) {
+        var yes = net.minecraft.network.chat.Component.literal(" [Да] ").withStyle(st -> st
+                .withColor(0x55FF55).withBold(true)
+                .withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand("/dc friendmark yes " + s.name)));
+        var no = net.minecraft.network.chat.Component.literal("[Нет]").withStyle(st -> st
+                .withColor(0xFF5555).withBold(true)
+                .withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand("/dc friendmark no " + s.name)));
+        var msg = net.minecraft.network.chat.Component.literal("[DarkCare] Друг " + s.name + " пропал из зоны ("
+                + s.x + " " + s.y + " " + s.z + "). Добавить метку друга?").withColor(0xC084FC).append(yes).append(no);
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.gui != null) {
+            mc.gui.getChat().addMessage(msg);
+        }
+        DynamicIsland.push("Метка друга " + s.name + "? Ответь в чате", 0xFFC084FC);
+    }
+
+    /** Ответ на вопрос о метке: name == null - последний вопрос. */
+    public static String answer(String name, boolean yes) {
+        FriendTracker m = dev.darkcare.module.Modules.FRIEND_TRACKER;
+        if (m == null) {
+            return "Модуль выключен";
+        }
+        String key = name == null ? m.lastPending : name.toLowerCase(Locale.ROOT);
+        Seen s = key == null ? null : m.pending.remove(key);
+        if (s == null) {
+            return "Нет ожидающего вопроса о метке";
+        }
+        if (!yes) {
+            return "Метка не добавлена";
+        }
+        Waypoint w = WaypointManager.addAuto("Друг " + s.name, s.x, s.y, s.z, 10 * 60_000L);
+        if (w != null) {
+            m.marks.put(key, w);
+        }
+        return "Метка друга " + s.name + " добавлена на 10 минут";
     }
 
     @Override
@@ -56,6 +95,7 @@ public final class FriendTracker extends DcModule {
             String key = n.toLowerCase(Locale.ROOT);
             inRange.add(key);
             last.put(key, new Seen(n, p.getBlockX(), p.getBlockY(), p.getBlockZ(), System.currentTimeMillis()));
+            pending.remove(key);
             Waypoint w = marks.remove(key);
             if (w != null) {
                 WaypointManager.remove(w);
@@ -70,10 +110,9 @@ public final class FriendTracker extends DcModule {
                 continue;
             }
             if (mark.get()) {
-                Waypoint w = WaypointManager.addAuto("Друг " + s.name, s.x, s.y, s.z, 10 * 60_000L);
-                if (w != null) {
-                    marks.put(key, w);
-                }
+                pending.put(key, s);
+                lastPending = key;
+                askMark(s);
             }
             if (chat.get()) {
                 Friends.say(s.name + " пропал из зоны: " + s.x + " " + s.y + " " + s.z);

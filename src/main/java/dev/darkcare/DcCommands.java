@@ -26,6 +26,21 @@ public final class DcCommands {
                             Friends.say(dev.darkcare.util.Diag.report());
                             return 1;
                         }))
+                        .then(ClientCommandManager.literal("friendmark")
+                                .then(ClientCommandManager.literal("yes").executes(c -> {
+                                    Friends.say(dev.darkcare.module.impl.FriendTracker.answer(null, true));
+                                    return 1;
+                                }).then(ClientCommandManager.argument("name", StringArgumentType.word()).executes(c -> {
+                                    Friends.say(dev.darkcare.module.impl.FriendTracker.answer(StringArgumentType.getString(c, "name"), true));
+                                    return 1;
+                                })))
+                                .then(ClientCommandManager.literal("no").executes(c -> {
+                                    Friends.say(dev.darkcare.module.impl.FriendTracker.answer(null, false));
+                                    return 1;
+                                }).then(ClientCommandManager.argument("name", StringArgumentType.word()).executes(c -> {
+                                    Friends.say(dev.darkcare.module.impl.FriendTracker.answer(StringArgumentType.getString(c, "name"), false));
+                                    return 1;
+                                }))))
                         .then(ClientCommandManager.literal("friend")
                                 .then(ClientCommandManager.literal("add")
                                         .then(ClientCommandManager.argument("name", StringArgumentType.word())
