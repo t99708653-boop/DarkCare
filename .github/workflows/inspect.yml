@@ -1,0 +1,30 @@
+name: Inspect API
+on: workflow_dispatch
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: chmod +x gradlew && ./gradlew build --no-daemon -q
+      - name: javap
+        run: |
+          J=$(find /home/runner/work /home/runner/.gradle -name "minecraft-merged-*.jar" -path "*loom-cache*" | head -1)
+          P() { echo "=== $1"; javap -p -cp "$J" "$1" 2>&1 | grep -v "method_\|lambda\|^  static" | head -${2:-60}; }
+          P net.minecraft.world.scores.Scoreboard 60
+          P net.minecraft.world.scores.Objective 30
+          P net.minecraft.world.scores.PlayerScoreEntry 15
+          P net.minecraft.world.scores.PlayerTeam 40
+          P net.minecraft.world.scores.DisplaySlot 12
+          P net.minecraft.world.scores.ScoreHolder 20
+          P net.minecraft.client.gui.components.PlayerTabOverlay 45
+          P net.minecraft.client.gui.components.ChatComponent 50
+          P net.minecraft.client.gui.components.PlayerFaceRenderer 15
+          P net.minecraft.client.multiplayer.PlayerInfo 30
+          P net.minecraft.client.Options 400 | grep -i "chat\|textBackground\|autoJump\|toggleSprint\|particles\|framerate"
+          P net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket 20
+          P net.minecraft.client.gui.GuiGraphics 120 | grep -i "face\|nextStratum\|drawString\|renderItem\|blit\|enableScissor"
+          grep -n "" /dev/null
