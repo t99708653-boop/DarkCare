@@ -14,9 +14,5 @@ jobs:
         run: |
           J=$(find /home/runner/work /home/runner/.gradle -name "minecraft-merged-*.jar" -path "*loom-cache*" | head -1)
           P() { echo "=== $1"; javap -p -cp "$J" "$1" 2>&1 | grep -v "method_\|lambda" | head -${2:-60}; }
-          P net.minecraft.client.renderer.ItemInHandRenderer 60
-          P net.minecraft.world.food.FoodProperties 25
-          P net.minecraft.world.food.FoodData 30
-          P net.minecraft.world.item.component.Consumable 25
-          P net.minecraft.world.item.ItemStack 200 | grep -i "getUseDuration\|isEdible\|DataComponents\|has(\|get("
-          true
+          javap -p -cp "$J" net.minecraft.client.renderer.ItemInHandRenderer | grep "(" | grep -v "lambda\|method_"
+          echo done
