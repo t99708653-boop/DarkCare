@@ -24,7 +24,7 @@ public final class FxOverlay {
     private static final List<P> LIST = new ArrayList<>();
     private static final Random RNG = new Random();
     private static long last;
-    public static final int LIMIT = 500;
+    public static final int LIMIT = 150;
     public static int added;
 
     private FxOverlay() {
@@ -104,9 +104,11 @@ public final class FxOverlay {
                 continue;
             }
             int h = size / 2;
-            g.fill(x - h - 1, y - h - 1, x + size - h + 1, y + size - h + 1, ((a / 4) << 24) | p.color);
+            if (size >= 7) {
+                g.fill(x - h - 1, y - h - 1, x + size - h + 1, y + size - h + 1, ((a / 4) << 24) | p.color);
+            }
             g.fill(x - h, y - h, x + size - h, y + size - h, (a << 24) | p.color);
-            if (size >= 4) {
+            if (size >= 6) {
                 g.fill(x - h + 1, y - h + 1, x + 1 + size / 3 - h, y + 1 + size / 3 - h, (a << 24) | 0xFFFFFF);
             }
         }

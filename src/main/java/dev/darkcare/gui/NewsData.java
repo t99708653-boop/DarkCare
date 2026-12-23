@@ -8,6 +8,8 @@ public final class NewsData {
     }
 
     public static final List<Entry> ENTRIES = List.of(
+            new Entry("2.1.1", List.of(
+                    "Облегчена отрисовка HUD: скруглённые окна рисуются в разы меньшим числом элементов, экранных частиц не больше 150")),
             new Entry("2.1.0", List.of(
                     "Скрытое меню: кнопка внизу вкладки «Профиль», пароль нужен. Внутри: Chest, Spawner (метки сквозь стены) и HitBoxes",
                     "Эмоции и танцы: Apple dance, Глитч, Dai Dai, Горилла, Espresso, Флосс и другие. Выбор: Визуал, Эмоции, кнопка «Выбрать эмоцию», или /dc emote",
