@@ -1,0 +1,30 @@
+name: Inspect API
+on: workflow_dispatch
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: chmod +x gradlew && ./gradlew build --no-daemon -q
+      - name: javap
+        run: |
+          J=$(find /home/runner/work /home/runner/.gradle -name "minecraft-merged-*.jar" -path "*loom-cache*" | head -1)
+          P() { echo "=== $1"; javap -p -cp "$J" "$1" 2>&1 | grep -v "method_\|lambda" | head -${2:-60}; }
+          P net.minecraft.client.renderer.fog.FogData 30
+          P net.minecraft.client.renderer.fog.FogRenderer 40
+          P net.minecraft.client.renderer.fog.environment.AtmosphericFogEnvironment 20
+          P net.minecraft.client.renderer.fog.environment.FogEnvironment 20
+          P net.minecraft.client.multiplayer.ClientLevel 150 | grep -i "sky\|color\|cloud"
+          P net.minecraft.client.renderer.SkyRenderer 40
+          P net.minecraft.client.renderer.LevelRenderer 150 | grep -i "sky\|cloud\|particle"
+          P net.minecraft.world.level.Level 150 | grep -i "sky\|rain\|thunder"
+          P net.minecraft.client.renderer.entity.state.EntityRenderState 30
+          P net.minecraft.client.renderer.entity.state.AvatarRenderState 30
+          P net.minecraft.client.model.geom.ModelPart 60
+          P net.minecraft.client.model.geom.builders.PartDefinition 20
+          P net.minecraft.client.model.geom.PartPose 20
+          P net.minecraft.client.renderer.SubmitNodeCollector 60 | grep -i "modelpart"
