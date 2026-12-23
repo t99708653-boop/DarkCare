@@ -26,6 +26,21 @@ public final class DcCommands {
                             Friends.say(dev.darkcare.util.Diag.report());
                             return 1;
                         }))
+                        .then(ClientCommandManager.literal("perf").executes(c -> {
+                            Friends.say(dev.darkcare.util.Perf.report());
+                            dev.darkcare.util.Perf.reset();
+                            return 1;
+                        }))
+                        .then(ClientCommandManager.literal("emote")
+                                .then(ClientCommandManager.argument("name", StringArgumentType.greedyString()).executes(c -> {
+                                    String n = StringArgumentType.getString(c, "name");
+                                    if (n.equalsIgnoreCase("stop")) {
+                                        dev.darkcare.module.impl.Emotes.stop();
+                                    } else if (!dev.darkcare.module.impl.Emotes.playByName(n)) {
+                                        Friends.say("Нет такой эмоции: " + String.join(", ", dev.darkcare.module.impl.EmoteAnims.NAMES));
+                                    }
+                                    return 1;
+                                })))
                         .then(ClientCommandManager.literal("friendmark")
                                 .then(ClientCommandManager.literal("yes").executes(c -> {
                                     Friends.say(dev.darkcare.module.impl.FriendTracker.answer(null, true));

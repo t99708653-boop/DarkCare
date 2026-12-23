@@ -29,7 +29,9 @@
     "GuiAccess",
     "ContainerScreenMixin",
     "NameShowMixin",
-    "EntityCullMixin"
+    "EntityCullMixin",
+    "HitBoxMixin",
+    "EmoteMixin"
   ],
   "injectors": {
     "defaultRequire": 0

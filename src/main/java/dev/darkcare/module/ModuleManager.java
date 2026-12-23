@@ -79,6 +79,14 @@ public final class ModuleManager {
         Modules.AUTO_FARM = reg(new AutoFarm());
         Modules.AUTO_FISH = reg(new AutoFish());
         Modules.SHULKER_PEEK = reg(new ShulkerPeek());
+        Modules.CHEST_FINDER = reg(new ChestFinder());
+        Modules.SPAWNER_FINDER = reg(new SpawnerFinder());
+        Modules.HITBOXES = reg(new HitBoxes());
+        Modules.EMOTES = reg(new Emotes());
+        Modules.KEYSTROKES = reg(new Keystrokes());
+        Modules.AUTO_CLICKER = reg(new AutoClicker());
+        Modules.TRAJECTORY = reg(new Trajectory());
+        Modules.SWORD_STYLE = reg(new SwordStyle());
         Modules.THEME = reg(new GuiTheme());
     }
 
@@ -114,6 +122,7 @@ public final class ModuleManager {
 
         // Клавиши модулей и макросы работают только когда нет открытого экрана (меню, чат, инвентарь).
         dev.darkcare.util.Diag.tick();
+        dev.darkcare.util.Perf.tickDone();
         KeyPoller.beginTick();
         boolean canAct = mc.screen == null;
         for (DcModule m : MODULES) {
@@ -131,8 +140,13 @@ public final class ModuleManager {
             if (!m.isEnabled()) {
                 continue;
             }
+            if (m.category == Category.HIDDEN && !Secret.unlocked) {
+                continue;
+            }
+            long t0 = System.nanoTime();
             try {
                 m.onTick(mc);
+                dev.darkcare.util.Perf.tick(m.id, System.nanoTime() - t0);
             } catch (Throwable t) {
                 fail(m, t);
             }

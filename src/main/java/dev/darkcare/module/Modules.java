@@ -66,6 +66,14 @@ public final class Modules {
     public static AutoFarm AUTO_FARM;
     public static AutoFish AUTO_FISH;
     public static ShulkerPeek SHULKER_PEEK;
+    public static ChestFinder CHEST_FINDER;
+    public static SpawnerFinder SPAWNER_FINDER;
+    public static HitBoxes HITBOXES;
+    public static Emotes EMOTES;
+    public static Keystrokes KEYSTROKES;
+    public static AutoClicker AUTO_CLICKER;
+    public static Trajectory TRAJECTORY;
+    public static SwordStyle SWORD_STYLE;
 
     private Modules() {
     }

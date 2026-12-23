@@ -18,6 +18,10 @@ public final class HandAnim extends DcModule {
     public final ModeSetting style = add(new ModeSetting("style", "Анимация",
             List.of("Из ножен", "Вращение", "Выпад", "Взмах сверху", "Кувырок"), 0));
     public final BoolSetting swordsOnly = add(new BoolSetting("swords_only", "Только для мечей", true));
+    public final BoolSetting smooth = add(new BoolSetting("smooth", "Плавное движение (замедление в конце)", true));
+    public final NumberSetting tiltX = add(new NumberSetting("tilt_x", "Наклон вперёд/назад (градусы)", 0, -90, 90, 1));
+    public final NumberSetting tiltY = add(new NumberSetting("tilt_y", "Поворот вбок (градусы)", 0, -90, 90, 1));
+    public final NumberSetting tiltZ = add(new NumberSetting("tilt_z", "Крен предмета (градусы)", 0, -90, 90, 1));
     public final NumberSetting power = add(new NumberSetting("power", "Сила анимации", 1.0, 0.3, 2.0, 0.1));
 
     private static boolean pushed;
@@ -31,15 +35,31 @@ public final class HandAnim extends DcModule {
     public static void before(PoseStack pose, ItemStack stack, float equip) {
         pushed = false;
         HandAnim m = Modules.HAND_ANIM;
-        if (m == null || !m.isEnabled() || stack.isEmpty() || equip <= 0.001f) {
+        if (m == null || !m.isEnabled() || stack.isEmpty()) {
             return;
         }
         if (m.swordsOnly.get() && !stack.is(ItemTags.SWORDS)) {
             return;
         }
-        float e = equip * (float) m.power.get();
+        float tx = (float) m.tiltX.get();
+        float ty = (float) m.tiltY.get();
+        float tz = (float) m.tiltZ.get();
+        boolean tilt = tx != 0f || ty != 0f || tz != 0f;
+        if (equip <= 0.001f && !tilt) {
+            return;
+        }
         pose.pushPose();
         pushed = true;
+        if (tilt) {
+            pose.mulPose(Axis.XP.rotationDegrees(tx));
+            pose.mulPose(Axis.YP.rotationDegrees(ty));
+            pose.mulPose(Axis.ZP.rotationDegrees(tz));
+        }
+        if (equip <= 0.001f) {
+            return;
+        }
+        float k = m.smooth.get() ? equip * equip * (3f - 2f * equip) : equip;
+        float e = k * (float) m.power.get();
         switch (m.style.index()) {
             case 0 -> { // из ножен: выезжает справа снизу с разворотом
                 pose.translate(0.55f * e, -0.35f * e, -0.15f * e);

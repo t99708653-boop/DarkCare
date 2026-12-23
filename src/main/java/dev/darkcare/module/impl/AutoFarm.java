@@ -25,6 +25,10 @@ public final class AutoFarm extends DcModule {
     public final NumberSetting range = add(new NumberSetting("range", "Радиус (блоки)", 3.5, 1.5, 4.5, 0.5));
     public final NumberSetting delay = add(new NumberSetting("delay", "Пауза между действиями (тики)", 3, 1, 20, 1));
 
+    public final ModeSetting task = add(new ModeSetting("task", "Задача",
+            List.of("Урожай", "Мобы", "Ломать блоки", "Мобы и блоки"), 0));
+    public final NumberSetting mobRange = add(new NumberSetting("mob_range", "Дальность атаки мобов", 3.0, 2.0, 4.5, 0.5));
+
     private int cooldown;
 
     public AutoFarm() {
@@ -38,6 +42,17 @@ public final class AutoFarm extends DcModule {
     @Override
     public void onTick(Minecraft mc) {
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
+            return;
+        }
+        int tk = task.index();
+        if (tk != 0) {
+            if (tk != 2 && fightMobs(mc)) {
+                return;
+            }
+            if (tk >= 2) {
+                var hr = mc.hitResult;
+                mc.options.keyAttack.setDown(hr != null && hr.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK);
+            }
             return;
         }
         if (cooldown > 0) {
@@ -92,6 +107,31 @@ public final class AutoFarm extends DcModule {
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(farmland).add(0, 0.5, 0), Direction.UP, farmland, false);
         mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
         mc.player.swing(InteractionHand.MAIN_HAND);
+        return true;
+    }
+
+    /** Бьёт ближайшего враждебного моба в зоне досягаемости, когда перезарядка атаки готова. */
+    private boolean fightMobs(Minecraft mc) {
+        var p = mc.player;
+        if (p.getAttackStrengthScale(0.5f) < 0.95f) {
+            return false;
+        }
+        double r = mobRange.get();
+        net.minecraft.world.entity.monster.Monster best = null;
+        double bd = r * r;
+        for (var m : mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class,
+                p.getBoundingBox().inflate(r))) {
+            double d = m.distanceToSqr(p);
+            if (m.isAlive() && d < bd) {
+                bd = d;
+                best = m;
+            }
+        }
+        if (best == null) {
+            return false;
+        }
+        mc.gameMode.attack(p, best);
+        p.swing(InteractionHand.MAIN_HAND);
         return true;
     }
 }

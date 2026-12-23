@@ -15,6 +15,7 @@ public final class Hud {
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
         FpsMeter.frame();
+        dev.darkcare.util.Perf.frame();
         if (mc.player == null || mc.level == null || mc.options.hideGui) {
             return;
         }
@@ -22,8 +23,13 @@ public final class Hud {
             if (!m.isEnabled()) {
                 continue;
             }
+            if (m.category == dev.darkcare.module.Category.HIDDEN && !dev.darkcare.module.Secret.unlocked) {
+                continue;
+            }
+            long t0 = System.nanoTime();
             try {
                 m.onHud(graphics, deltaTracker, mc);
+                dev.darkcare.util.Perf.hud(m.id, System.nanoTime() - t0);
             } catch (Throwable t) {
                 ModuleManager.fail(m, t);
             }

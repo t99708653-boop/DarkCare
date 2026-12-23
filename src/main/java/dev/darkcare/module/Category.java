@@ -6,7 +6,8 @@ public enum Category {
     CAMERA("Камера"),
     HUD("HUD"),
     UTILITY("Утилиты"),
-    INTERFACE("Интерфейс");
+    INTERFACE("Интерфейс"),
+    HIDDEN("Скрытое");
 
     public final String title;
 

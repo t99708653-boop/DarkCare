@@ -68,7 +68,9 @@ public final class ClickGuiScreen extends Screen {
 
     static {
         for (Category c : Category.values()) {
-            TABS.add(new Tab(c.title, c, Kind.MODULES));
+            if (c != Category.HIDDEN) {
+                TABS.add(new Tab(c.title, c, Kind.MODULES));
+            }
         }
         TABS.add(new Tab("Макросы", null, Kind.MACROS));
         TABS.add(new Tab("Метки", null, Kind.WAYPOINTS));
@@ -401,6 +403,9 @@ public final class ClickGuiScreen extends Screen {
         String q = search.toLowerCase(Locale.ROOT);
         List<DcModule> out = new ArrayList<>();
         for (DcModule m : ModuleManager.all()) {
+            if (m.category == Category.HIDDEN && !dev.darkcare.module.Secret.unlocked) {
+                continue;
+            }
             if (m.name.toLowerCase(Locale.ROOT).contains(q) || m.description.toLowerCase(Locale.ROOT).contains(q)) {
                 out.add(m);
             }
@@ -1035,6 +1040,8 @@ public final class ClickGuiScreen extends Screen {
 
     private static String cfgInput = "";
     private static final TextRef CFG = new TextRef(() -> cfgInput, v -> cfgInput = v, 24, 3);
+    private static String passInput = "";
+    private static final TextRef PASS = new TextRef(() -> passInput, v -> passInput = v, 24, 0);
     private static final TextRef NICK = new TextRef(() -> nickInput, v -> nickInput = v, 16, 1);
 
     private boolean resetArmed;
@@ -1293,7 +1300,62 @@ public final class ClickGuiScreen extends Screen {
         st.w = cw;
         st.h = 50;
         out.add(st);
-        return y + 50;
+        y += 50;
+
+        El secret = new El() {
+            @Override
+            void draw(GuiGraphics g, int mx, int my) {
+                rrect(g, x, y, w, h, 6, CARD);
+                text(g, "Скрытое меню", x + 9, y + 7, DIM);
+                if (dev.darkcare.module.Secret.unlocked) {
+                    text(g, "Открыто", x + 9, y + 20, GOOD);
+                    button(g, x + w - 112, y + 14, 104, 16, "Перейти во вкладку", inside(mx, my) && mx >= x + w - 112, true);
+                } else {
+                    field(g, x + 9, y + 18, w - 130, 16, "*".repeat(passInput.length()), "пароль", focus != null && focus.get() == PASS.get());
+                    button(g, x + w - 112, y + 18, 104, 16, "Открыть", inside(mx, my) && mx >= x + w - 112, true);
+                }
+            }
+
+            @Override
+            boolean click(double mx, double my, int btn) {
+                if (mx >= x + w - 112) {
+                    if (!dev.darkcare.module.Secret.unlocked) {
+                        if (!dev.darkcare.module.Secret.tryUnlock(passInput)) {
+                            status = "Неверный пароль";
+                            statusColor = BAD;
+                            return true;
+                        }
+                        passInput = "";
+                        focus = null;
+                        status = "Скрытое меню открыто";
+                        statusColor = GOOD;
+                    }
+                    Tab hidden = null;
+                    for (Tab t : TABS) {
+                        if (t.category() == Category.HIDDEN) {
+                            hidden = t;
+                        }
+                    }
+                    if (hidden == null) {
+                        hidden = new Tab("Скрытое", Category.HIDDEN, Kind.MODULES);
+                        TABS.add(hidden);
+                    }
+                    selectedTab = TABS.indexOf(hidden);
+                    openModule = null;
+                    scroll = 0;
+                    buildElements();
+                } else {
+                    focus = PASS;
+                }
+                return true;
+            }
+        };
+        secret.x = cx;
+        secret.y = y;
+        secret.w = cw;
+        secret.h = 40;
+        out.add(secret);
+        return y + 46;
     }
 
     private void afterSwitch(String error) {
