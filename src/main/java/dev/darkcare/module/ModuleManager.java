@@ -73,6 +73,8 @@ public final class ModuleManager {
         Modules.STAFF_WATCH = reg(new StaffWatch());
         Modules.RECIPE_HELPER = reg(new RecipeHelper());
         Modules.FX_SETTINGS = reg(new FxSettings());
+        Modules.AUTO_EAT = reg(new AutoEat());
+        Modules.HAND_ANIM = reg(new HandAnim());
         Modules.AMBIENT_FX = reg(new AmbientFx());
         Modules.AUTO_FARM = reg(new AutoFarm());
         Modules.AUTO_FISH = reg(new AutoFish());

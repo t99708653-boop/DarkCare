@@ -60,6 +60,8 @@ public final class Modules {
     public static StaffWatch STAFF_WATCH;
     public static RecipeHelper RECIPE_HELPER;
     public static FxSettings FX_SETTINGS;
+    public static AutoEat AUTO_EAT;
+    public static HandAnim HAND_ANIM;
     public static AmbientFx AMBIENT_FX;
     public static AutoFarm AUTO_FARM;
     public static AutoFish AUTO_FISH;

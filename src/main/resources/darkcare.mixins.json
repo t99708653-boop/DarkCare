@@ -23,6 +23,7 @@
     "EntityTurnMixin",
     "FishingHookAccessor",
     "TabAccess",
+    "HandRenderMixin",
     "SkyColorMixin",
     "SkyDiscMixin",
     "GuiAccess",

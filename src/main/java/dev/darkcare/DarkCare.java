@@ -17,6 +17,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.KeyMapping;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -47,6 +48,18 @@ public class DarkCare implements ClientModInitializer {
         dev.darkcare.cosmetic.CosmeticLayer.register();
         dev.darkcare.badge.DcUsers.hook();
         HudWrappers.register();
+
+        // Встроенные ресурспаки с 3D-мечами: катаны включены сразу, остальные выбираются в «Ресурспаки»
+        FabricLoader.getInstance().getModContainer("darkcare").ifPresent(c -> {
+            String[][] packs = {{"katana", "DarkCare: Катаны"}, {"neon", "DarkCare: Неоновые клинки"}, {"rapier", "DarkCare: Рапиры"}};
+            for (String[] pk : packs) {
+                net.fabricmc.fabric.api.resource.ResourceManagerHelper.registerBuiltinResourcePack(
+                        net.minecraft.resources.Identifier.fromNamespaceAndPath("darkcare", "darkcare_" + pk[0]), c,
+                        Component.literal(pk[1]),
+                        pk[0].equals("katana") ? net.fabricmc.fabric.api.resource.ResourcePackActivationType.DEFAULT_ENABLED
+                                : net.fabricmc.fabric.api.resource.ResourcePackActivationType.NORMAL);
+            }
+        });
 
         // Клавиша 0 открывает ClickGUI (меняется в настройках управления).
         guiKey = Compat.registerKey("key.darkcare.gui", GLFW.GLFW_KEY_0);
