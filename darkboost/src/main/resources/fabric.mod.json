@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "darkboost",
+  "version": "${version}",
+  "name": "DarkBoost",
+  "description": "Лёгкий мод максимальной оптимизации FPS: пресеты, лимит частиц, отсечение далёких сущностей, замороженные анимации. Без меню, команда /boost.",
+  "authors": ["DarkCare"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {"client": ["dev.darkboost.DarkBoost"]},
+  "mixins": [{"config": "darkboost.mixins.json", "environment": "client"}],
+  "depends": {"fabricloader": ">=0.18.1", "minecraft": "~1.21.11", "java": ">=21", "fabric-api": "*"}
+}

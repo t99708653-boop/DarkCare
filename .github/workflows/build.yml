@@ -24,10 +24,17 @@ jobs:
           chmod +x gradlew
           ./gradlew build --no-daemon
 
+      - name: Build DarkBoost
+        run: |
+          cd darkboost
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+
       - name: Pick mod jar (without sources)
         run: |
           mkdir -p dist
           cp build/libs/darkcare-*.jar dist/
+          cp darkboost/build/libs/darkboost-*.jar dist/
           rm -f dist/*-sources.jar
           ls -la dist
 
@@ -43,5 +50,5 @@ jobs:
           name: DarkCare (latest build)
           body: |
             Автоматическая сборка DarkCare для Minecraft 1.21.11 (Fabric).
-            Скачайте файл `darkcare-2.0.1.jar` ниже и положите его в папку `mods` вместе с Fabric API 0.141.x.
-          files: dist/darkcare-*.jar
+            Скачайте `darkcare-*.jar` (визуал) и при желании `darkboost-*.jar` (FPS-мод) и положите в папку `mods` вместе с Fabric API 0.141.x.
+          files: dist/*.jar

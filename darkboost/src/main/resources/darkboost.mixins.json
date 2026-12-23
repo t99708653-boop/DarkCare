@@ -1,0 +1,9 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dev.darkboost.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": ["ParticleMixin", "EntityCullMixin", "FireMixin", "WeatherMixin"],
+  "injectors": {"defaultRequire": 0}
+}
