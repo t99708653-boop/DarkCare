@@ -19,9 +19,9 @@ import java.util.Set;
  */
 public final class Cosmetics extends DcModule {
     public final ModeSetting hat = add(new ModeSetting("hat_style", "Шляпа",
-            List.of("Нет", "Китайская", "Цилиндр", "Корона", "Колпак мага"), 0));
+            List.of("Нет", "Китайская", "Цилиндр", "Корона", "Колпак мага", "Нимб"), 0));
     public final ModeSetting wings = add(new ModeSetting("wings_style", "Крылья",
-            List.of("Нет", "Ангельские", "Демонические", "Бабочка"), 0));
+            List.of("Нет", "Ангельские", "Демонические", "Бабочка", "Неоновые чёрные"), 0));
     public final ModeSetting pet = add(new ModeSetting("pet_style", "Питомец рядом",
             List.of("Нет", "Розовый кот", "Белая сова", "Зелёный слайм"), 0));
     public final ModeSetting backpack = add(new ModeSetting("backpack_style", "Рюкзак",

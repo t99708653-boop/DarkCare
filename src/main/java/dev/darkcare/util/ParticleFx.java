@@ -27,7 +27,44 @@ public final class ParticleFx {
     private ParticleFx() {
     }
 
+    /** Цвет для экранных частиц (для пыли задаётся перед вызовом). */
+    public static int dustColor = 0xFFFFFF;
+
+    private static int colorOf(ParticleOptions p) {
+        String path = String.valueOf(net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE.getKey(p.getType()));
+        path = path.substring(path.indexOf(':') + 1);
+        return switch (path) {
+            case "crit" -> 0xFFE08A;
+            case "enchanted_hit" -> 0xB58CFF;
+            case "electric_spark" -> 0x9AE6FF;
+            case "end_rod" -> 0xFFFFFF;
+            case "soul_fire_flame" -> 0x4FD6FF;
+            case "firework" -> 0xFFB84D;
+            case "totem_of_undying" -> 0x5CFF7A;
+            case "heart" -> 0xFF5C8A;
+            case "flame" -> 0xFFA040;
+            case "dust" -> dustColor;
+            default -> 0xFFFFFF;
+        };
+    }
+
+    /** Эффект DarkCare: экранная частица и/или игровая, смотря на режим. */
     public static void spawn(ParticleOptions p, double x, double y, double z, double vx, double vy, double vz) {
+        spawned++;
+        if (dev.darkcare.module.impl.FxSettings.screen()) {
+            boolean heart = String.valueOf(net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE.getKey(p.getType())).endsWith("heart");
+            double jx = vx == 0 && vz == 0 ? (RNG.nextDouble() - 0.5) * 0.03 : vx;
+            double jz = vx == 0 && vz == 0 ? (RNG.nextDouble() - 0.5) * 0.03 : vz;
+            FxOverlay.add(x, y, z, jx, vy == 0 ? 0.015 : vy, jz, colorOf(p),
+                    0.10f * dev.darkcare.module.impl.FxSettings.scale(), 0.7f + RNG.nextFloat() * 0.5f, heart);
+            accepted++;
+        }
+        if (dev.darkcare.module.impl.FxSettings.game()) {
+            spawnGameOnly(p, x, y, z, vx, vy, vz);
+        }
+    }
+
+    public static void spawnGameOnly(ParticleOptions p, double x, double y, double z, double vx, double vy, double vz) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {
             return;
@@ -35,7 +72,6 @@ public final class ParticleFx {
         bypass = true;
         try {
             // напрямую в движок частиц: ванильный фильтр "Частицы: уменьшенные/минимальные" не должен глушить эффекты DarkCare
-            spawned++;
             if (Minecraft.getInstance().particleEngine.createParticle(p, x, y, z, vx, vy, vz) != null) {
                 accepted++;
             }

@@ -24,6 +24,8 @@ public final class KillEffects extends DcModule {
     public final NumberSetting count = add(new NumberSetting("count", "Количество", 28, 8, 80, 2));
 
     private LivingEntity target;
+    private double lx, ly, lz;
+    private float lastHp = 20f;
     private int ticksLeft;
 
     public KillEffects() {
@@ -50,12 +52,24 @@ public final class KillEffects extends DcModule {
         if (entity instanceof LivingEntity living && living != mc.player) {
             target = living;
             ticksLeft = TRACK_TICKS;
+            lastHp = living.getHealth();
         }
     }
 
     @Override
     public void onTick(Minecraft mc) {
         if (target == null) {
+            return;
+        }
+        if (!target.isRemoved()) {
+            lx = target.getX();
+            ly = target.getY() + target.getBbHeight() * 0.5;
+            lz = target.getZ();
+            lastHp = target.getHealth();
+        } else if (ticksLeft > TRACK_TICKS - 40 && mc.player != null && mc.player.distanceToSqr(lx, ly, lz) < 12 * 12) {
+            // сервер убрал убитую цель сразу, не дождавшись анимации смерти
+            ParticleFx.play(style.index(), pick(particle.index()), lx, ly, lz, count.getInt());
+            target = null;
             return;
         }
         if (target.isDeadOrDying()) {

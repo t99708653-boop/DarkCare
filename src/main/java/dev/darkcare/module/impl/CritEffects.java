@@ -21,7 +21,7 @@ public final class CritEffects extends DcModule {
     public final ModeSetting particle = add(new ModeSetting("particle", "Частицы",
             List.of("Крит", "Зачарованный удар", "Электро", "Искры"), 1));
     public final NumberSetting count = add(new NumberSetting("count", "Количество", 16, 6, 50, 2));
-    public final BoolSetting onlyCrits = add(new BoolSetting("only_crits", "Только настоящие криты", true));
+    public final BoolSetting onlyCrits = add(new BoolSetting("only_crits", "Только настоящие криты", false));
 
     public CritEffects() {
         super("crit_effects", "Эффект крита", "Дополнительный эффект при критическом ударе",

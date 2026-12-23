@@ -59,6 +59,8 @@ public final class Modules {
     public static AutoPotion AUTO_POTION;
     public static StaffWatch STAFF_WATCH;
     public static RecipeHelper RECIPE_HELPER;
+    public static FxSettings FX_SETTINGS;
+    public static AmbientFx AMBIENT_FX;
     public static AutoFarm AUTO_FARM;
     public static AutoFish AUTO_FISH;
     public static ShulkerPeek SHULKER_PEEK;

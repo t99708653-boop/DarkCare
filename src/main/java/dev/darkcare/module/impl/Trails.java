@@ -66,7 +66,9 @@ public final class Trails extends DcModule {
             case 2 -> ParticleTypes.HEART;
             default -> {
                 float h = rainbow.get() ? (tick % 120) / 120f : (float) hue.get() / 360f;
-                yield new DustParticleOptions(hsb(h, (float) sat.get() / 100f, (float) bri.get() / 100f), (float) size.get());
+                int c = hsb(h, (float) sat.get() / 100f, (float) bri.get() / 100f);
+                ParticleFx.dustColor = c;
+                yield new DustParticleOptions(c, (float) size.get());
             }
         };
     }

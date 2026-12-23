@@ -20,6 +20,13 @@ public final class WorldMod extends DcModule {
     public final NumberSetting customTime = add(new NumberSetting("custom_time", "Своё время (тики, 0-24000)", 6000, 0, 24000, 250));
     public final ModeSetting weather = add(new ModeSetting("weather", "Погода", List.of("Ванильная", "Ясно", "Дождь", "Гроза"), 0));
 
+    public final ModeSetting sky = add(new ModeSetting("sky", "Цвет неба",
+            List.of("Ванильный", "Фиолетовый", "Розовый", "Голубой", "Закат", "Ночной синий", "Мятный", "Свой"), 0));
+    public final NumberSetting skyHue = add(new NumberSetting("sky_hue", "Свой цвет неба: оттенок", 270, 0, 360, 5));
+    public final NumberSetting skySat = add(new NumberSetting("sky_sat", "Свой цвет неба: насыщенность %", 60, 0, 100, 5));
+    public final NumberSetting skyBri = add(new NumberSetting("sky_bri", "Свой цвет неба: яркость %", 70, 10, 100, 5));
+    public final dev.darkcare.setting.BoolSetting skyRainbow = add(new dev.darkcare.setting.BoolSetting("sky_rainbow", "Радужное небо (плавная смена)", false));
+
     public WorldMod() {
         super("world", "Мир", "Свой туман, погода и время суток (видно только вам)", Category.EFFECTS, true);
     }
@@ -67,5 +74,22 @@ public final class WorldMod extends DcModule {
     public static float fogDistance() {
         WorldMod m = on();
         return m == null ? 96f : (float) m.fogDist.get();
+    }
+
+    private static final int[] SKY = {0, 0x7A3CFF, 0xFF7FB8, 0x4FB8FF, 0xFF8A3D, 0x14225A, 0x4FFFC0};
+
+    /** Цвет неба 0xRRGGBB или -1, если небо ванильное. */
+    public static int skyColor() {
+        WorldMod m = on();
+        if (m == null || m.sky.index() == 0) {
+            return -1;
+        }
+        if (m.skyRainbow.get()) {
+            return Trails.hsb((System.currentTimeMillis() % 30000L) / 30000f, 0.6f, 0.85f);
+        }
+        if (m.sky.index() == 7) {
+            return Trails.hsb((float) m.skyHue.get() / 360f, (float) m.skySat.get() / 100f, (float) m.skyBri.get() / 100f);
+        }
+        return SKY[m.sky.index()];
     }
 }

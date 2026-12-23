@@ -72,6 +72,8 @@ public final class ModuleManager {
         Modules.AUTO_POTION = reg(new AutoPotion());
         Modules.STAFF_WATCH = reg(new StaffWatch());
         Modules.RECIPE_HELPER = reg(new RecipeHelper());
+        Modules.FX_SETTINGS = reg(new FxSettings());
+        Modules.AMBIENT_FX = reg(new AmbientFx());
         Modules.AUTO_FARM = reg(new AutoFarm());
         Modules.AUTO_FISH = reg(new AutoFish());
         Modules.SHULKER_PEEK = reg(new ShulkerPeek());
