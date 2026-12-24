@@ -57,9 +57,18 @@ public abstract class ItemEntityRendererMixin {
             pose.mulPose(Axis.XP.rotationDegrees(state.ageInTicks * 22.0f));
             return;
         }
+        var m = dev.darkcare.module.Modules.ITEM_PHYSICS;
+        float rnd = Mth.frac(state.bobOffset * 12.9898f) * 2.0f - 1.0f;
+        float rnd2 = Mth.frac(state.bobOffset * 78.233f) * 2.0f - 1.0f;
+        float tilt = (float) m.tilt.get();
         if (flatItem && ItemPhysics.lieFlat()) {
-            pose.translate(0.0f, (float) (box.minY - 0.03), 0.0f);
-            pose.mulPose(Axis.XP.rotationDegrees(90.0f));
+            pose.translate(0.0f, (float) (box.minY - 0.03 + m.lift.get() / 100.0 - 0.03), 0.0f);
+            pose.mulPose(Axis.XP.rotationDegrees(90.0f + rnd * tilt));
+            pose.mulPose(Axis.ZP.rotationDegrees(rnd2 * tilt));
+        } else if (!flatItem && m.blocksLie.get()) {
+            // объёмный предмет: слегка накренён, как будто лежит на боку
+            pose.mulPose(Axis.XP.rotationDegrees(rnd * tilt));
+            pose.mulPose(Axis.ZP.rotationDegrees(rnd2 * tilt));
         }
     }
 }

@@ -68,7 +68,32 @@ public final class DcUsers {
         });
     }
 
+    private static int scanTicks;
+
+    /** Ищет у игроков рядом метку клиента (бит 0x80 в настройках скина, его рассылает сервер всем). */
+    private static void scan() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            return;
+        }
+        var acc = dev.darkcare.mixin.AvatarAccessor.darkcare$customisation();
+        for (var p : mc.level.players()) {
+            try {
+                if ((p.getEntityData().get(acc) & 0x80) != 0) {
+                    SEEN.add(p.getGameProfile().name().toLowerCase(Locale.ROOT));
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
     public static void tick() {
+        if (++scanTicks % 20 == 0) {
+            try {
+                scan();
+            } catch (Throwable ignored) {
+            }
+        }
         long now = System.currentTimeMillis();
         if (!fetching && now - lastFetch > 600_000L) {
             lastFetch = now;

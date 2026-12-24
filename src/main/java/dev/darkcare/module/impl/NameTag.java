@@ -11,6 +11,7 @@ import net.minecraft.network.chat.MutableComponent;
 
 /** Красивое поле имени над игроком: значок DC (если установлен клиент), донат-статус и ник. */
 public final class NameTag extends DcModule {
+    public final BoolSetting announce = add(new BoolSetting("announce", "Показывать другим, что у меня DarkCare (метка в настройках скина)", true));
     public final BoolSetting badge = add(new BoolSetting("badge", "Значок DC у обладателей клиента", true));
     public final BoolSetting donor = add(new BoolSetting("donor", "Донат-статус", true));
     public final BoolSetting plate = add(new BoolSetting("plate", "Скруглённое поле ника (вместо ванильного)", true));

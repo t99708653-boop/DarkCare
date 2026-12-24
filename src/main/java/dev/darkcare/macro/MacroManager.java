@@ -74,6 +74,7 @@ public final class MacroManager {
         lastRun = now;
         try {
             Compat.sendChat(mc, text);
+            dev.darkcare.module.impl.DynamicIsland.notice("Макрос: " + (text.length() > 22 ? text.substring(0, 22) + "…" : text), 0xFFC084FC);
         } catch (Throwable t) {
             DarkCare.LOGGER.error("Не удалось выполнить макрос", t);
         }

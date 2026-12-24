@@ -9,6 +9,10 @@ import dev.darkcare.setting.BoolSetting;
 public final class ItemPhysics extends DcModule {
     public final BoolSetting flat = add(new BoolSetting("flat", "Плоские предметы лежат плашмя", true));
 
+    public final dev.darkcare.setting.NumberSetting lift = add(new dev.darkcare.setting.NumberSetting("lift", "Высота над землёй (в сотых блока)", 3, -5, 20, 1));
+    public final dev.darkcare.setting.NumberSetting tilt = add(new dev.darkcare.setting.NumberSetting("tilt", "Случайный наклон (градусы)", 6, 0, 25, 1));
+    public final BoolSetting blocksLie = add(new BoolSetting("blocks_lie", "Блоки и 3D-предметы тоже лежат на боку", true));
+
     public ItemPhysics() {
         super("item_physics", "Физика предметов", "Предметы на полу лежат на земле, а не летают и не крутятся", Category.EFFECTS, true);
     }

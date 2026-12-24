@@ -128,6 +128,8 @@ public final class ModuleManager {
         for (DcModule m : MODULES) {
             if (m.key() >= 0 && m.togglesOnKey() && KeyPoller.edge(m.key()) && canAct) {
                 m.toggle();
+                dev.darkcare.module.impl.DynamicIsland.notice(m.name + (m.isEnabled() ? ": включено" : ": выключено"),
+                        m.isEnabled() ? 0xFF69DB7C : 0xFFFF8787);
             }
         }
         try {

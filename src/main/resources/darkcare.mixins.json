@@ -31,6 +31,8 @@
     "NameShowMixin",
     "EntityCullMixin",
     "HitBoxMixin",
+    "AvatarAccessor",
+    "ClientInfoMixin",
     "EmoteMixin"
   ],
   "injectors": {

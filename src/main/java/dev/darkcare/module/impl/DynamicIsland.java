@@ -49,6 +49,16 @@ public final class DynamicIsland extends DcModule {
         }
     }
 
+    /** Уведомление только в острове (без дублирования в чат, если остров выключен). */
+    public static void notice(String text, int color) {
+        DynamicIsland d = Modules.DYNAMIC_ISLAND;
+        if (d != null && d.isEnabled()) {
+            d.notice = text;
+            d.noticeColor = color;
+            d.noticeUntil = System.currentTimeMillis() + 4000;
+        }
+    }
+
     /** true, если FPS показывает остров (тогда его не дублируют ватермарк и инфо-панель). */
     public static boolean owns() {
         DynamicIsland d = Modules.DYNAMIC_ISLAND;
