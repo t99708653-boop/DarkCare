@@ -1,0 +1,27 @@
+name: Inspect API
+on: workflow_dispatch
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: chmod +x gradlew && ./gradlew build --no-daemon -q
+      - name: javap
+        run: |
+          J=$(find /home/runner/work /home/runner/.gradle -name "minecraft-merged-*.jar" -path "*loom-cache*" | head -1)
+          P() { echo "=== $1"; javap -p -cp "$J" "$1" 2>&1 | grep -v "method_\|lambda"; }
+          P net.minecraft.network.protocol.common.ServerboundClientInformationPacket
+          P net.minecraft.server.level.ClientInformation
+          P net.minecraft.client.Options | grep -i "ClientInformation\|modelParts\|getModelParts\|broadcastOptions"
+          P net.minecraft.world.entity.Avatar | grep -i "CUSTOMISATION\|DATA_PLAYER\|isModelPart"
+          P net.minecraft.world.entity.player.Player | grep -i "CUSTOMISATION\|DATA_PLAYER\|isModelPart"
+          P net.minecraft.client.renderer.entity.ItemEntityRenderer
+          echo "=== CODE"
+          javap -p -c -cp "$J" net.minecraft.client.renderer.entity.ItemEntityRenderer | grep -v "method_\|lambda" | sed -n 1,260p
+          P net.minecraft.client.renderer.item.ItemStackRenderState | grep -i "transform\|BoundingBox\|layer"
+          P net.minecraft.client.renderer.entity.state.ItemClusterRenderState
+          echo done
