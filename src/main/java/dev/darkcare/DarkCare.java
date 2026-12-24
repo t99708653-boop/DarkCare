@@ -47,6 +47,7 @@ public class DarkCare implements ClientModInitializer {
         DcCommands.register();
         dev.darkcare.cosmetic.CosmeticLayer.register();
         dev.darkcare.badge.DcUsers.hook();
+        dev.darkcare.module.impl.KillEffects.hook();
         HudWrappers.register();
 
         // Встроенные ресурспаки с 3D-мечами: катаны включены сразу, остальные выбираются в «Ресурспаки»
