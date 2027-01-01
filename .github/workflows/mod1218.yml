@@ -50,7 +50,7 @@ jobs:
               javap -p -cp "$J" "$c" >> inspect/api.txt 2>&1 || true
             done
           fi
-          wc -l inspect/api.txt || true
+          cat inspect/api.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
