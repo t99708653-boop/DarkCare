@@ -34,7 +34,7 @@ jobs:
           echo "EXIT=$?" >> ../build.log
           grep -c "error:" ../build.log || true
           grep -A3 "error:" ../build.log | sed "s#/home/runner/work/DarkCare/DarkCare/mc1218/work/src/main/java/dev/darkcare/##" | head -700
-          tail -5 ../build.log
+          grep -v "^$" ../build.log | head -60
           grep -q "EXIT=0" ../build.log
 
       - name: Collect jar
