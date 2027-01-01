@@ -1,0 +1,4 @@
+glfw https://github.com/MojoLauncher/glfw 7a6c6ceb51f20cd0db84dec2914ac1a0237051f6
+mojoexec https://github.com/MojoLauncher/mojoexec 9ec4b836e93900135bad823eaac16ebc81cf6b98
+sdl https://github.com/MojoLauncher/MojoSDL 4c885be285a358eafd217777a3ec45dd883c3f29
+NoBlocklist https://github.com/MojoLauncher/NoBlocklist f4209d4755d6af6a19fedbe578313e29ebfc45ff
