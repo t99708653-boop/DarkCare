@@ -23,9 +23,6 @@ public final class Hud {
             if (!m.isEnabled()) {
                 continue;
             }
-            if (m.category == dev.darkcare.module.Category.HIDDEN && !dev.darkcare.module.Secret.unlocked) {
-                continue;
-            }
             long t0 = System.nanoTime();
             try {
                 m.onHud(graphics, deltaTracker, mc);

@@ -26,6 +26,10 @@ public final class DcCommands {
                             say(dev.darkcare.util.Diag.report());
                             return 1;
                         }))
+                        .then(ClientCommandManager.literal("update").executes(c -> {
+                            UpdateCheck.download();
+                            return 1;
+                        }))
                         .then(ClientCommandManager.literal("perf").executes(c -> {
                             say(dev.darkcare.util.Perf.report());
                             dev.darkcare.util.Perf.reset();
@@ -82,6 +86,12 @@ public final class DcCommands {
         List<String> all = FriendManager.all();
         say(all.isEmpty() ? "Друзей нет" : "Друзья: " + String.join(", ", all));
         return 1;
+    }
+
+    /** Короткое уведомление в Dynamic Island и полное сообщение в чат. */
+    static void notify(String island, String chat) {
+        Friends.say(chat);
+        dev.darkcare.module.impl.DynamicIsland.notice(island, 0xFFC084FC);
     }
 
     /** Сообщение в чат и уведомление в Dynamic Island (команды и бинды). */

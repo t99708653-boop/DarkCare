@@ -30,7 +30,6 @@
     "ContainerScreenMixin",
     "NameShowMixin",
     "EntityCullMixin",
-    "HitBoxMixin",
     "LivingDeathMixin",
     "AvatarAccessor",
     "ClientInfoMixin",

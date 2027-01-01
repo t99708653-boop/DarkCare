@@ -79,9 +79,6 @@ public final class ModuleManager {
         Modules.AUTO_FARM = reg(new AutoFarm());
         Modules.AUTO_FISH = reg(new AutoFish());
         Modules.SHULKER_PEEK = reg(new ShulkerPeek());
-        Modules.CHEST_FINDER = reg(new ChestFinder());
-        Modules.SPAWNER_FINDER = reg(new SpawnerFinder());
-        Modules.HITBOXES = reg(new HitBoxes());
         Modules.EMOTES = reg(new Emotes());
         Modules.KEYSTROKES = reg(new Keystrokes());
         Modules.AUTO_CLICKER = reg(new AutoClicker());
@@ -140,9 +137,6 @@ public final class ModuleManager {
 
         for (DcModule m : MODULES) {
             if (!m.isEnabled()) {
-                continue;
-            }
-            if (m.category == Category.HIDDEN && !Secret.unlocked) {
                 continue;
             }
             long t0 = System.nanoTime();

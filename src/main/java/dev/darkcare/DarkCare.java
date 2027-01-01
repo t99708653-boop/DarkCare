@@ -73,6 +73,7 @@ public class DarkCare implements ClientModInitializer {
                 }
             }
             DcUsers.tick();
+            UpdateCheck.tick(mc);
             ModuleManager.tick(mc);
         });
 
