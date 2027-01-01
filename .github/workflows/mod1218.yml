@@ -33,7 +33,7 @@ jobs:
           ./gradlew build --no-daemon --console=plain > ../build.log 2>&1
           echo "EXIT=$?" >> ../build.log
           grep -c "error:" ../build.log || true
-          grep "error:" ../build.log | head -150
+          grep -A3 "error:" ../build.log | sed "s#/home/runner/work/DarkCare/DarkCare/mc1218/work/src/main/java/dev/darkcare/##" | head -700
           tail -5 ../build.log
           grep -q "EXIT=0" ../build.log
 
