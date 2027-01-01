@@ -37,6 +37,26 @@ jobs:
           grep -v "^$" ../build.log | head -60
           grep -q "EXIT=0" ../build.log
 
+      - name: Inspect Minecraft 1.21.8 API
+        if: always()
+        run: |
+          J=$(find ~/.gradle/caches/fabric-loom -name 'minecraft-merged*.jar' -o -name 'minecraft-*mojang*.jar' | grep -v sources | head -1)
+          echo "JAR=$J"
+          find ~/.gradle/caches/fabric-loom -name '*.jar' | head -20
+          mkdir -p inspect
+          if [ -n "$J" ]; then
+            for c in $(cat mc1218/inspect.txt); do
+              echo "=== $c" >> inspect/api.txt
+              javap -p -cp "$J" "$c" >> inspect/api.txt 2>&1 || true
+            done
+          fi
+          wc -l inspect/api.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-1218
+          path: inspect/api.txt
+
       - name: Collect jar
         run: |
           mkdir -p client
