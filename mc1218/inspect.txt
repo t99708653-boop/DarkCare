@@ -30,3 +30,15 @@ net.minecraft.client.renderer.fog.environment.FogEnvironment
 net.minecraft.client.renderer.LevelRenderer
 net.minecraft.client.renderer.DimensionSpecialEffects
 net.minecraft.client.multiplayer.ClientLevel
+net.minecraft.client.Camera
+net.minecraft.client.particle.ParticleEngine
+net.minecraft.client.player.KeyboardInput
+net.minecraft.client.renderer.ScreenEffectRenderer
+net.minecraft.client.renderer.SkyRenderer
+net.minecraft.client.renderer.WeatherEffectRenderer
+net.minecraft.world.entity.LivingEntity
+net.minecraft.world.entity.player.Player
+net.minecraft.world.entity.projectile.FishingHook
+net.minecraft.world.level.Level
+net.minecraft.client.renderer.fog.environment.AirBasedFogEnvironment
+net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
