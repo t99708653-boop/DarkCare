@@ -10,6 +10,7 @@ cp -r ../gradle work/gradle
 cp ../gradlew ../gradlew.bat work/
 cp ../settings.gradle work/
 cp gradle.properties build.gradle work/
+python3 transform.py work
 # overrides: replace files
 if [ -d overrides ]; then cp -r overrides/. work/src/main/; fi
 # removals: one path per line relative to src/main
