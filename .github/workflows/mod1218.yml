@@ -60,8 +60,7 @@ jobs:
       - name: Collect jar
         run: |
           mkdir -p client
-          cp mc1218/work/build/libs/darkcare-*.jar client/darkcare-mc1.21.8.jar
-          rm -f client/*-sources.jar
+          cp $(ls mc1218/work/build/libs/darkcare-*.jar | grep -v sources | head -1) client/darkcare-mc1.21.8.jar
           ls -la client
 
       - uses: actions/upload-artifact@v4

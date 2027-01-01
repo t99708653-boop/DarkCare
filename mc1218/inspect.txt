@@ -24,3 +24,9 @@ net.minecraft.client.Minecraft
 net.minecraft.client.gui.Gui
 net.minecraft.client.renderer.GameRenderer
 net.minecraft.client.ClientRecipeBook
+net.minecraft.client.renderer.fog.FogRenderer
+net.minecraft.client.renderer.fog.environment.AtmosphericFogEnvironment
+net.minecraft.client.renderer.fog.environment.FogEnvironment
+net.minecraft.client.renderer.LevelRenderer
+net.minecraft.client.renderer.DimensionSpecialEffects
+net.minecraft.client.multiplayer.ClientLevel
