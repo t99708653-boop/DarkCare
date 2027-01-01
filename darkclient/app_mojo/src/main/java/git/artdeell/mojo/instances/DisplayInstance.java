@@ -8,6 +8,10 @@ public class DisplayInstance {
     public String versionId;
     public String icon;
 
+    public File getRoot() {
+        return mInstanceRoot;
+    }
+
     protected void sanitize() {
         sanitizeIcon();
     }
