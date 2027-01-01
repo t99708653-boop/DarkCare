@@ -54,9 +54,9 @@ jobs:
         env:
           DARKCLIENT_VERSION: 1.0.${{ github.run_number }}
         run: |
-          gradle :app_mojo:assembleFullDark --stacktrace
+          gradle :app_mojo:assembleNoruntimeDark --stacktrace
           mkdir -p ../dist
-          cp app_mojo/build/outputs/apk/full/dark/*.apk ../dist/DarkClient.apk
+          cp app_mojo/build/outputs/apk/noruntime/dark/*.apk ../dist/DarkClient.apk
           echo "{\"versionCode\": ${GITHUB_RUN_NUMBER}, \"versionName\": \"${DARKCLIENT_VERSION}\", \"apk\": \"DarkClient.apk\"}" > ../dist/launcher.json
           cat ../dist/launcher.json
           ls -la ../dist
