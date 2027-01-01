@@ -40,9 +40,9 @@ jobs:
       - name: Inspect Minecraft 1.21.8 API
         if: always()
         run: |
-          J=$(find ~/.gradle/caches/fabric-loom -name 'minecraft-merged*.jar' -o -name 'minecraft-*mojang*.jar' | grep -v sources | head -1)
+          J=$(find ~/.gradle/caches/fabric-loom -path '*minecraftMaven*' -name '*.jar' | grep -v sources | head -1)
           echo "JAR=$J"
-          find ~/.gradle/caches/fabric-loom -name '*.jar' | head -20
+          find ~/.gradle/caches/fabric-loom -path '*minecraftMaven*' -name '*.jar' | head
           mkdir -p inspect
           if [ -n "$J" ]; then
             for c in $(cat mc1218/inspect.txt); do
